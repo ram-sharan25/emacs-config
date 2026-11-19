@@ -119,6 +119,30 @@ lines are placeholder examples, not IDs.")
   (interactive)
   (org-id-update-id-locations))
 
+;; The phone, the watch and the home server write Org files that arrive here
+;; through Syncthing.  Emacs records a heading's :ID: only when it saves the
+;; file itself, so an [[id:...]] link to such a heading missed and set off the
+;; whole-repo rescan above.  When a brain Org file is opened or reread from
+;; disk, add its IDs to the table (adding, never rebuilding it), and let
+;; org-roam re-index it when the file is one org-roam indexes.
+(defun my/org-id-record-file-ids ()
+  "Record the :ID:s of the current brain Org file; refresh org-roam for it."
+  (when-let* ((file (buffer-file-name))
+              (root (or my/org-id-scan-root (bound-and-true-p org-roam-directory)
+                        (bound-and-true-p my/brain-dir))))
+    (when (and (derived-mode-p 'org-mode)
+               (file-in-directory-p file root)
+               (not (cl-some (lambda (re) (string-match-p re file)) my/org-id-scan-exclude)))
+      (org-with-wide-buffer
+       (goto-char (point-min))
+       (while (re-search-forward "^[ \t]*:ID:[ \t]+\\(\\S-+\\)" nil t)
+         (org-id-add-location (match-string-no-properties 1) file)))
+      (when (and (fboundp 'org-roam-file-p) (org-roam-file-p file))
+        (org-roam-db-update-file file)))))
+
+(add-hook 'find-file-hook #'my/org-id-record-file-ids)
+(add-hook 'after-revert-hook #'my/org-id-record-file-ids)
+
 ;;;; 3a. Duplicate-ID guard on paste ---------------------------------------
 
 (defvar my/org-id-paste-mode nil
