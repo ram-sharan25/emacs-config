@@ -94,7 +94,7 @@
 
 ;;; THOUGHTS Drawer Highlighting
 ;; Visually distinguishes :THOUGHTS: drawers with a subtle background.
-;; Tags inside (:Q:, :H:, :A:) colour their content in distinct colours;
+;; Tags inside (:Q:, :H:, :A:, :I:) colour their content in distinct colours;
 ;; the markers themselves are shrunk and dimmed, like :THOUGHTS:/:END:.
 ;; Pure font-lock — only the region being displayed is ever examined.
 
@@ -108,7 +108,7 @@
 
 (defface my/thought-tag-marker-face
   '((t (:inherit shadow :height 0.8 :weight normal)))
-  "Face for the `:Q:'/`:H:'/`:A:' markers themselves.
+  "Face for the `:Q:'/`:H:'/`:A:'/`:I:' markers themselves.
 Deliberately small and unemphasised so the tag's content carries the
 styling, the way :THOUGHTS: and :END: recede behind the drawer body.")
 
@@ -124,6 +124,10 @@ styling, the way :THOUGHTS: and :END: recede behind the drawer body.")
   '((t (:foreground "#F4F4D0" :weight bold)))
   "Face for the content of an `:A:' analysis/answer tag.")
 
+(defface my/thought-tag-i-face
+  '((t (:foreground "#DC8CC3" :weight bold)))
+  "Face for the content of an `:I:' instruction-for-the-agent tag.")
+
 (defconst my/thought-tag-max-span 2000
   "Maximum characters a delimited thought tag span may cover.
 Caps how far the closing marker is searched for, so an unclosed tag
@@ -131,7 +135,7 @@ costs a bounded scan instead of one proportional to the rest of the
 buffer.")
 
 (defun my/thought-tag-token-p (beg)
-  "Return non-nil if the `:Q:'/`:H:'/`:A:' marker at BEG is a thought tag.
+  "Return non-nil if the `:Q:'/`:H:'/`:A:'/`:I:' marker at BEG is a thought tag.
 Rejects a marker glued to a word, as in `ratio:A:', and one on a headline,
 where `:A:' is an org tag rather than a thought marker.
 
@@ -191,6 +195,11 @@ tag in a large buffer."
 (defun my/thought-tag-match-a (limit)
   "Font-lock matcher for `:A:' spans, searching as far as LIMIT."
   (my/thought-tag-match "A" limit))
+
+(defun my/thought-tag-match-i (limit)
+  "Font-lock matcher for `:I:' spans, searching as far as LIMIT.
+No legacy single-line form: a bare `I:' opens too many ordinary sentences."
+  (my/thought-tag-match "I" limit))
 
 (defun my/thought-legacy-match (regexp limit)
   "Font-lock matcher for a legacy `A:'-style tag, searching as far as LIMIT.
@@ -320,16 +329,19 @@ Returns non-nil when it moved `font-lock-beg', as the hook requires."
      (3 'my/thought-tag-marker-face prepend t))
     (my/thought-tag-match-a
      (1 'my/thought-tag-marker-face prepend) (2 'my/thought-tag-a-face prepend)
+     (3 'my/thought-tag-marker-face prepend t))
+    (my/thought-tag-match-i
+     (1 'my/thought-tag-marker-face prepend) (2 'my/thought-tag-i-face prepend)
      (3 'my/thought-tag-marker-face prepend t)))
   "Font-lock keywords colouring :THOUGHTS: drawers and thought tag spans.")
 
 (defcustom my/thought-tag-auto-close t
-  "When non-nil, typing `:Q:', `:H:' or `:A:' inserts its closing marker."
+  "When non-nil, typing `:Q:', `:H:', `:A:' or `:I:' inserts its closing marker."
   :type 'boolean
   :group 'org)
 
 (defun my/thought-tag-maybe-auto-close ()
-  "Insert the closing marker after a freshly typed `:Q:', `:H:' or `:A:'.
+  "Insert the closing marker after a freshly typed `:Q:', `:H:', `:A:' or `:I:'.
 Runs from `post-self-insert-hook'.  Fires only on a `:' typed at the end
 of a line, and only for the first tag on that line — a second one is the
 user closing the span by hand.  Point stays before the inserted marker,
@@ -342,13 +354,13 @@ thought tags, and font-lock does not colour them either."
              (eq last-command-event ?:)
              (eolp))
     (let ((case-fold-search nil))
-      (when (looking-back ":\\([QHA]\\):" (max (point-min) (- (point) 3)))
+      (when (looking-back ":\\([QHAI]\\):" (max (point-min) (- (point) 3)))
         (let* ((tag (match-string 1))
                (token-start (match-beginning 0))
                (opened-already
                 (save-excursion
                   (goto-char (line-beginning-position))
-                  (re-search-forward ":[QHA]:" token-start t))))
+                  (re-search-forward ":[QHAI]:" token-start t))))
           (when (and (not opened-already)
                      (my/thought-tag-token-p token-start))
             (save-excursion (insert " :" tag ":"))))))))
