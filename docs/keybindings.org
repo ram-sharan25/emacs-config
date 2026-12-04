@@ -106,7 +106,7 @@ stage as a child of the current session (dashboard =c= opens the menu with it on
 | b   | branch                | B       | mark parent                   |
 | R   | restore               | g       | refresh                       |
 | s   | toggle sort           | f / F   | folder view / folder action   |
-| +   | new terminal          | o       | workflow open menu            |
+| +   | new terminal          | O       | open: c code, p plans, t terminal |
 | c   | workflow menu, child  | y       | bring in                      |
 | S   | fixed order on/off    | C-c C-o | clear manual order            |
 
@@ -134,6 +134,14 @@ stage as a child of the current session (dashboard =c= opens the menu with it on
 * C-c m  Multiple cursors (keep tapping n / p)
 | n | mark next     | 0 | insert numbers |
 | p | mark previous | a | insert letters |
+
+* C-c s  Workspace jump
+| p | plan | c | code | a | agent |
+| t | terminal (existing shell) | g | agenda | n | note |
+| o | other | s | everything | l | attach |
+| e | edit | T | new terminal (checkout root, beside) |   |   |
+
+=C-c S= is the same letters across every level.
 
 * C-c h  Hide/show (prog modes)
 | t | toggle  | a | hide all |
