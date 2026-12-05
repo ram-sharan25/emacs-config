@@ -14,6 +14,26 @@
   (magit-repository-directories my/project-search-dirs))
 ;; C-x g, C-c M-g and C-x M-g come from magit's own global bindings.
 
+;; ediff — `e' on a conflicted file in magit-status opens a VS Code-style
+;; 3-way merge: ours | theirs on top, the merged result below.
+(use-package ediff
+  :ensure nil
+  :custom
+  (ediff-window-setup-function #'ediff-setup-windows-plain) ; no separate control frame
+  (ediff-split-window-function #'split-window-horizontally)
+  (ediff-show-ancestor nil)             ; bottom shows only the merged result
+  :hook
+  (ediff-keymap-setup . (lambda () (keymap-set ediff-mode-map "d" #'rsr/ediff-copy-both-to-C))))
+
+(defun rsr/ediff-copy-both-to-C ()
+  "Put A's region then B's into the merge buffer, without ediff's markers.
+`+' does the same but wraps them in `ediff-combination-pattern' lines."
+  (interactive)
+  (let ((n ediff-current-difference))
+    (ediff-copy-diff n nil 'C nil
+                     (concat (ediff-get-region-contents n 'A ediff-control-buffer)
+                             (ediff-get-region-contents n 'B ediff-control-buffer)))))
+
 ;; forge — GitHub issues and PRs inside magit (N in a magit buffer)
 ;; The token lives in `my/secrets-file' as `my/github-token', not in
 ;; authinfo.  gcal.el usually loads that file at startup; otherwise decrypt it

@@ -3,8 +3,8 @@
 ;;; Commentary:
 ;; The dashboard for Claude/Codex/pi sessions, and the channel `emacs-share'
 ;; and agent hooks report through.  The package lives in the customize-agents
-;; repo and is loaded from there.  Every agent runs in a tmux window
-;; (agent-sessions-tmux.el); C-c o t is bound in keymaps.el, C-c i i /
+;; repo and is loaded from there.  Every agent runs in a keel terminal
+;; (agent-sessions-keel.el); C-c o t is bound in keymaps.el, C-c i i /
 ;; C-c i p in terminal-config.el.  C-c i w is the planning workflow menu
 ;; (agent-workflow.el): lowercase opens a stage, uppercase its review, `-a'
 ;; cycles the agent (kept until changed), `-c' opens a child of the current
@@ -31,7 +31,9 @@
               (require 'agent-workflow nil t)))
     (display-warning 'ai-sessions-config
                      "agent-sessions not found on load-path; the agent dashboard (C-c i d/l/r/w) is unavailable.")
-  (setq rsr/agent-sessions-terminal 'tmux)
+  (setq rsr/agent-sessions-terminal 'keel)
+  ;; Workspace jump (C-c s / C-c S, bound in keymaps.el); a missing file costs the jump, not the dashboard.
+  (require 'agent-jump nil t)
   ;; The database defaults to ~/.emacs.d/agent-sessions.db (gitignored).
 
   (keymap-set rsr/ai-map "d" #'rsr/agent-sessions-list)          ; C-c i d

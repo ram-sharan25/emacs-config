@@ -55,22 +55,22 @@
       (funcall orig event button))
     t))
 
-;;; tmux, and agent CLIs inside it
+;;; keel terminals, and agent CLIs inside them
 ;;
-;; Terminals and agents live in per-repository tmux sessions, attachable from
-;; Ghostty or anywhere else; agents started this way are tracked by the
-;; agent-sessions dashboard.  The implementation is agent-sessions-tmux.el in
+;; Terminals and agents run in keel terminals, grouped by repository, which
+;; outlive Emacs; agents started this way are tracked by the agent-sessions
+;; dashboard.  The implementation is agent-sessions-keel.el in
 ;; ~/Stillness/Development/customize-agents (loaded by ai-sessions-config.el).
 ;;
-;;   C-c o t   attach to the repository's session (C-u: plain ghostel shell),
-;;             bound in keymaps.el
-;;   C-c i i   new window running the default agent (C-u: alternate)
-;;   C-c i p   new window running pi in the session
-;;   C-c i g   new window running Antigravity CLI in the session
+;;   C-c o t   this checkout's terminal used last, or a new shell (C-u: plain
+;;             ghostel shell), bound in keymaps.el
+;;   C-c i i   new terminal running the default agent (C-u: alternate)
+;;   C-c i p   new terminal running pi
+;;   C-c i g   new terminal running Antigravity CLI
 
-(keymap-set rsr/ai-map "i" #'rsr/agent-tmux-default)       ; C-c i i, see keymaps.el
-(keymap-set rsr/ai-map "p" #'rsr/agent-tmux-pi)            ; C-c i p
-(keymap-set rsr/ai-map "g" #'rsr/agent-tmux-antigravity)   ; C-c i g
+(keymap-set rsr/ai-map "i" #'rsr/agent-keel-default)       ; C-c i i, see keymaps.el
+(keymap-set rsr/ai-map "p" #'rsr/agent-keel-pi)            ; C-c i p
+(keymap-set rsr/ai-map "g" #'rsr/agent-keel-antigravity)   ; C-c i g
 
 (provide 'terminal-config)
 ;;; terminal-config.el ends here

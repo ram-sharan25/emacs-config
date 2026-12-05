@@ -1,0 +1,3 @@
+Transaction Date,Post Date,Description,Category,Type,Amount,Memo
+11/16/2026,11/17/2026,COSTCO WHSE #0123,Shopping,Sale,-118.67,
+not-a-date,11/17/2026,BROKEN ROW,Shopping,Sale,-5.00,

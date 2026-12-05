@@ -7,6 +7,12 @@
 (setq package-enable-at-startup nil)
 (setq load-prefer-newer t)           ;; always load source over stale .elc
 
+;; Only the elpa Org.  With Emacs's bundled Org 9.6 still on load-path, any
+;; package that requires org before package activation pulls in the old one,
+;; and code compiled then breaks on Org 9.8 elements ("Org version mismatch",
+;; org-roam's integer-or-marker-p nil on save).
+(setq load-path (seq-remove (lambda (dir) (string-suffix-p "/lisp/org" dir)) load-path))
+
 ;; Third-party packages emit deprecation warnings during native compilation
 ;; (obsolete `cl', `loop', etc.) that we cannot fix upstream. Keep them in
 ;; *Warnings* for debugging, but don't let them steal window focus.

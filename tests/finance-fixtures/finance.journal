@@ -1,0 +1,54 @@
+; Test ledger for tests/finance-*: same accounts and includes as the real
+; Brain/Trackers/finance/finance.journal, invented numbers.
+
+commodity $1,000.00
+
+account assets:bank:chase-checking
+account assets:cash
+account assets:splitwise
+account liabilities:card:chase
+account liabilities:card:discover
+account income:salary
+account income:refunds
+account income:other
+account equity:opening
+account expenses:rent
+account expenses:car-insurance
+account expenses:electricity
+account expenses:internet
+account expenses:phone
+account expenses:groceries
+account expenses:eating-out
+account expenses:things-for-me
+account expenses:others
+account expenses:subscriptions:chatgpt
+account expenses:subscriptions:spotify
+account expenses:subscriptions:onedrive
+account expenses:gym
+account expenses:transport
+account expenses:car
+account expenses:health
+account expenses:fees
+account expenses:misc
+
+~ monthly from 2026-09
+    expenses:rent                         $460
+    expenses:groceries                    $250
+    expenses:eating-out                   $50
+    expenses:transport                    $0
+    assets:bank:chase-checking
+
+~ yearly from 2026-11
+    expenses:subscriptions:onedrive  $20
+    assets:bank:chase-checking
+
+2026-09-01 Opening balances  ; id:opening-2026-09-01, source:mac, kind:opening
+    assets:bank:chase-checking        $3000.00
+    liabilities:card:chase            $-200.00
+    liabilities:card:discover         $0.00
+    assets:splitwise                  $0.00
+    equity:opening
+
+include mac.journal
+include air.journal
+include phone.journal
