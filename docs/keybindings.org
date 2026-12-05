@@ -10,6 +10,7 @@ to a heading, =q= closes.  Source of truth: =modules/personal/keymaps.el=.
 | C-c a   | Org agenda                 | C-c n  | notes (org-roam)         |
 | C-c b   | gptel (local models)       |        |                          |
 | C-c c   | capture                    | C-c o  | open                     |
+| C-c e   | finance (hledger)          | C-c s/S | workspace jump           |
 | C-c f   | format buffer              | C-c p  | projectile               |
 | C-c g   | Google calendar            | C-c r  | research / papers        |
 | C-c h   | hide/show (prog modes)     | C-c k  | src block (org only)     |
@@ -40,13 +41,14 @@ to a heading, =q= closes.  Source of truth: =modules/personal/keymaps.el=.
 | m | monthly review | w | weekly review |
 
 * C-c o  Open
-| t | agent tmux terminal | n | fleeting notes     |
+| t | agent keel terminal | n | fleeting notes     |
 | j | journal             | a | area hub           |
 | p | current projects    | l | leetcode folder    |
 | y | job applications    | v | random video       |
-| k | this cheat sheet    |   |                    |
+| k | this cheat sheet    | P | pause/resume project |
 
-In =C-c o p=, =RET= opens the selected project's =Outcome= heading.
+In =C-c o p=, =RET= opens the selected project's =Outcome= heading. Paused
+projects sort last; an active one shows what it lacks (no outcome, no NEXT).
 
 * C-c t  Time and tools
 | i   | clock in             | c | calc              |
@@ -55,6 +57,8 @@ In =C-c o p=, =RET= opens the selected project's =Outcome= heading.
 | g   | go to active clock   | k | skip habit today  |
 | n   | habit note           | M | merge habit-log conflicts |
 | x   | log interruption     | m … | mind-state (below) |
+| a   | add a habit event (another dose, more pages) | h | habits today |
+| p   | pause habits for days | | |
 
 ** C-c t m  Mind-state
 | s | start tracking | ? | status    |
@@ -62,8 +66,8 @@ In =C-c o p=, =RET= opens the selected project's =Outcome= heading.
 | l | manual log     |   |           |
 
 * C-c i  AI and agents
-| i | Claude in tmux        | d | agent dashboard       |
-| p | Pi in tmux            | g | Antigravity in tmux    |
+| i | default agent in keel | d | agent dashboard       |
+| p | Pi in keel            | g | Antigravity in keel    |
 | r | send region to agent  | w | planning workflow …    |
 | o | logs overview         | n | NotebookLM …           |
 | l | back to the last agent |   |                        |
@@ -110,6 +114,12 @@ stage as a child of the current session (dashboard =c= opens the menu with it on
 | c   | workflow menu, child  | y       | bring in                      |
 | S   | fixed order on/off    | C-c C-o | clear manual order            |
 
+* C-c e  Finance (hledger)
+| a | add expense or purchase (=C-u= choose kind) | b | this month vs caps |
+| i | import bank CSVs (=C-u= dry run)            | l | balances           |
+| r | register for a query                         | d | possible duplicates |
+| o | dashboard.org                                |   |                    |
+
 * C-c j  Linear
 | l | list issues            | s | sync heading to Linear |
 | p | list issues by project | o | open Linear org file   |
@@ -126,6 +136,14 @@ stage as a child of the current session (dashboard =c= opens the menu with it on
 * C-c r  Research
 | p | open paper | n | paper note | c | insert citation |
 
+* C-c s  Workspace jump
+| p | plan | c | code | a | agent |
+| t | terminal (existing shell) | g | agenda | n | note |
+| o | other | s | everything | l | attach |
+| e | edit | T | new terminal (checkout root, beside) |   |   |
+
+=C-c S= is the same letters across every level.
+
 * C-c g  Google calendar
 | p | push heading (Org, agenda, timeblock) | o | open calendar |
 | s | sync         | r | re-auth       |
@@ -134,14 +152,6 @@ stage as a child of the current session (dashboard =c= opens the menu with it on
 * C-c m  Multiple cursors (keep tapping n / p)
 | n | mark next     | 0 | insert numbers |
 | p | mark previous | a | insert letters |
-
-* C-c s  Workspace jump
-| p | plan | c | code | a | agent |
-| t | terminal (existing shell) | g | agenda | n | note |
-| o | other | s | everything | l | attach |
-| e | edit | T | new terminal (checkout root, beside) |   |   |
-
-=C-c S= is the same letters across every level.
 
 * C-c h  Hide/show (prog modes)
 | t | toggle  | a | hide all |
@@ -200,6 +210,7 @@ Both views; the list has the same keys minus block navigation.
 | M-y     | yank ring            | C-x v p | git blame popup    |
 | C-.     | embark act           | C-x t … | treemacs (below)   |
 | C-;     | embark dwim          | C-/     | comment / uncomment|
+| C-x S   | save all Org buffers |         |                    |
 
 * C-x t  Treemacs
 These four replace tab-bar's =C-x t t/1/f/d=; the rest of =C-x t= is still

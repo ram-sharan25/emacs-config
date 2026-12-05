@@ -1,0 +1,84 @@
+#+TITLE: Emacs config
+#+STARTUP: overview
+
+My Emacs configuration. =init.el= loads the modules under =modules/=; secrets
+are described in [[file:docs/secrets.org]], keys in [[file:docs/keybindings.org]].
+
+* Shared with the home server
+
+The phone's agenda is not built on this Mac. A headless Emacs on the home
+server =ghar= (service =brain-agenda-emacs=) reads Brain with the same task
+rules as this config and applies the phone's task changes. If those rules
+differ, the phone shows a different agenda from this Mac, and nothing warns.
+
+The task rules it depends on:
+- =org-todo-keywords= (the phone app's Settings also list the keywords).
+  =NEXT= was added on 2026-12-04; until the server and the phone know it, a
+  =NEXT= task is a plain heading there and is missing from the phone's agenda.
+- =org-agenda-files= and the =my/= paths in =modules/personal/paths.el=
+- the DELAYED skip (=org-agenda-skip-function-global=)
+- org-habit settings
+- =org-log-done=, =org-log-into-drawer=, =org-deadline-warning-days=
+
+** Today (2026-11-16)
+
+The server uses hand-made copies, not this config:
+=real-init.el= and =paths-ghar.el= in
+=~/Stillness/Development/brain-app/tools/= (see =tools/server/README.md= there).
+When you change any rule above in =gtd-config.el= or =paths.el=, change those
+copies to match and redeploy them to =ghar=.
+
+** Planned (home-server plan, Task 11)
+
+The rules move to =modules/personal/org-rules.el=, which =gtd-config.el=
+requires. =ghar= keeps a clone of this repository, loads =paths.el= and
+=org-rules.el= from it, and pulls every 5 minutes, so a pushed change reaches
+the phone's agenda by itself. The copies above are then deleted.
+
+Rules for editing =org-rules.el= and =paths.el=, so the server keeps working:
+- They must load in =emacs -Q= with only =org= and =org-habit=: no other
+  packages, no keybindings, no capture templates, no calendar or Toggl code,
+  no secrets, nothing that needs a display.
+- No Mac-only absolute paths. =paths.el= finds Brain at =~/Stillness/Brain=
+  (Macs) or =~/Brain= (=ghar=); keep that working.
+- Mac-only settings stay in =gtd-config.el=.
+- A change reaches the server only after it is pushed.
+
+Plan: =~/Stillness/Agent_Stuffs/Plans/home-server/plan.org= (Task 11) and
+=decisions.org= ("One set of Org rules, shared through the Emacs config
+repository").
+
+* Finance
+
+Personal finance in hledger, in =modules/personal/finance.el=.  The ledger is
+=Brain/Trackers/finance/finance.journal= (=my/finance-dir=); it includes
+=mac.journal=, =air.journal= and =phone.journal=.  This laptop writes only its
+own journal, chosen from the host name (=my/finance-devices=: =essc-rimal26-m=
+is mac, =still_ness-air= is air); on any other host the commands refuse to
+write.  Formats and matching rules: the contract in
+=~/Stillness/Agent_Stuffs/Plans/hledger-finance/artifacts/contract.org=.
+
+| Command                 | What                                                        |
+|-------------------------+-------------------------------------------------------------|
+| =my/finance-add=        | add an expense; payee completion fills in last category, paid-from, amount; optional note and receipt (=C-u= to choose the kind) |
+| =my/finance-import=     | import Chase card, Discover, Chase checking CSVs from =~/Downloads= (=C-u= dry run) |
+| =my/finance-budget=     | this month against the caps                                 |
+| =my/finance-balances=   | bank, cash, cards, Splitwise                                |
+| =my/finance-register=   | postings matching an hledger query                          |
+| =my/finance-duplicates= | same date, paid-from and amount in two journals (warning only) |
+| =my/finance-dashboard=  | open =dashboard.org= (Org Babel reports, gnuplot charts)    |
+
+Keys: =C-c e= then a add, i import, b budget, l balances, r register,
+d duplicates, o dashboard (=keymaps.el=, =docs/keybindings.org=).
+
+- =*.journal= opens in ledger-mode, with hledger as its binary; its reports
+  (=C-c C-o C-r=) run on =finance.journal= for files in the finance folder.
+- Every write runs =hledger check accounts= and is undone if the check fails.
+- Receipts are copied to =receipts/YYYY/MM/= and shrunk below 600 KB as JPEG
+  when ImageMagick (=magick=) is installed.
+- Import: =scripts/finance-import.py= (Python 3 standard library and hledger)
+  with the rules in =Brain/Trackers/finance/rules/=.  Rows the ledger already
+  has (same account and amount within 4 days) are recorded in
+  =matched/<device>.csv= instead of added; re-importing a CSV adds nothing.
+- Tests: =python3 tests/finance-import-test.py= and
+  =Emacs -Q --batch -L modules/personal -l tests/finance-test.el -f ert-run-tests-batch-and-exit=.

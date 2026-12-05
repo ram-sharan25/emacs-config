@@ -15,9 +15,10 @@
 ;;   C-c g      Google calendar        C-c o  open
 ;;   C-c h      hide/show (prog modes) C-c p  projectile (projectile-config.el)
 ;;   C-c i      AI and agents          C-c r  research / papers
-;;   C-c b      gptel, local models
+;;   C-c b      gptel, local models    C-c e  finance (finance.el)
 ;;   C-c j      Linear issues (linear-config.el)
 ;;   C-c m      multiple cursors
+;;   C-c s/S    workspace jump (nearest / every level)
 ;;   C-c w      workspaces (perspective-config.el)
 ;;   C-c t      time and tools
 ;;   C-c k/v    org buffers only: src block (leetcodeStory.el), video notes
@@ -112,14 +113,26 @@ Filled by terminal-config.el, ai-sessions-config.el and logs.el."
   :doc "Open (C-c o)."
   :prefix 'rsr/open-map
   "k" #'rsr/open-keybindings-cheatsheet
-  "t" #'rsr/agent-tmux-terminal
+  "t" #'rsr/agent-keel-terminal
   "j" #'my/open-journal-file
   "p" #'my/org-agenda-projects
+  "P" #'my/project-toggle-paused
   "y" #'my/open-job-applications-file
   "n" #'my/open-notes-file
   "a" #'my/open-area-file
   "l" #'my-open-leetcode-folder
   "v" #'my/watch-random-video)
+
+(defvar-keymap rsr/finance-map
+  :doc "Finance, the hledger ledger (C-c e); commands in finance.el."
+  :prefix 'rsr/finance-map
+  "a" #'my/finance-add
+  "i" #'my/finance-import
+  "b" #'my/finance-budget
+  "l" #'my/finance-balances
+  "r" #'my/finance-register
+  "d" #'my/finance-duplicates
+  "o" #'my/finance-dashboard)
 
 (defvar-keymap rsr/linear-map
   :doc "Linear issues (C-c j)."
@@ -159,6 +172,9 @@ Filled by terminal-config.el, ai-sessions-config.el and logs.el."
   "d" #'dictionary-search
   "k" #'my/habit-skip
   "n" #'my/habit-note
+  "a" #'my/habit-add
+  "h" #'my/habits-today
+  "p" #'my/habits-pause
   "M" #'my/habits-log-merge-conflicts
   "x" #'mind-state-log-interruption
   "m" 'mind-state-map)
@@ -168,6 +184,7 @@ Filled by terminal-config.el, ai-sessions-config.el and logs.el."
 (keymap-global-set "C-c a" #'org-agenda)
 (keymap-global-set "C-c b" 'rsr/gptel-map)
 (keymap-global-set "C-c c" 'rsr/capture-map)
+(keymap-global-set "C-c e" 'rsr/finance-map)
 (keymap-global-set "C-c f" #'apheleia-format-buffer)
 (keymap-global-set "C-c g" 'my/gcal-map)
 (keymap-global-set "C-c i" 'rsr/ai-map)
@@ -178,6 +195,8 @@ Filled by terminal-config.el, ai-sessions-config.el and logs.el."
 (keymap-global-set "C-c n" 'rsr/notes-map)
 (keymap-global-set "C-c o" 'rsr/open-map)
 (keymap-global-set "C-c r" 'rsr/research-map)
+(keymap-global-set "C-c s" 'rsr/agent-jump-map)
+(keymap-global-set "C-c S" 'rsr/agent-jump-all-map)
 (keymap-global-set "C-c t" 'rsr/time-map)
 
 ;;; --- Goto (M-g) and search (M-s) ---
@@ -212,6 +231,9 @@ Filled by terminal-config.el, ai-sessions-config.el and logs.el."
 (keymap-global-set "<remap> <split-window-right>" #'rsr/split-vertical)
 (keymap-global-set "C-x w t" #'rsr/toggle-window-split)
 (keymap-global-set "C-x v p" #'git-messenger:popup-message)
+
+;; Beside C-x s (save-some-buffers): save every Org buffer, no prompts.
+(keymap-global-set "C-x S" #'org-save-all-org-buffers)
 
 ;;; --- Cmd (s-): macOS and VS Code ---
 
@@ -287,10 +309,11 @@ Filled by terminal-config.el, ai-sessions-config.el and logs.el."
 
 (with-eval-after-load 'which-key
   (which-key-add-key-based-replacements
-    "C-c c" "capture"     "C-c g" "gcal"        "C-c i" "AI"
+    "C-c c" "capture"     "C-c e" "finance"     "C-c g" "gcal"        "C-c i" "AI"
     "C-c i n" "NotebookLM" "C-c j" "Linear"      "C-c m" "multi-cursor"
     "C-c n" "notes"
     "C-c o" "open"        "C-c b" "gptel"       "C-c r" "research"
+    "C-c s" "space"
     "C-c t" "time/tools"  "C-c t m" "mind-state" "C-c w" "workspaces"
     "M-m" "legacy leader" "M-m a" "AI" "M-m n" "NotebookLM"
     "M-m t" "time/tools" "M-m m" "multi-cursor" "M-m r" "legacy roam"

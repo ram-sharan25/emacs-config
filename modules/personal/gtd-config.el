@@ -5,6 +5,7 @@
 (require 'org-capture)
 (require 'org-id)
 (require 'logs)
+(require 'gtd-flow)
 
 (defun my/get-area-files ()
   "Every project file and hub under Areas/, recursively (agenda and refile set).
@@ -41,8 +42,29 @@ Skips autosaves (#x#), lockfiles (.#x) and dotfiles."
                (if (re-search-forward "^\\*+[ \t]+Outcome\\(?:[ \t]+.*\\)?$" nil t)
                    (progn (beginning-of-line) (point-marker))
                  (goto-char (point-min))
-                 (point-marker)))))
-       (list :file file :title title :area area :marker marker)))))
+                 (point-marker))))
+            (paused (my/project-file-paused-p))
+            (case-fold-search nil)
+            (has-next (progn
+                        (goto-char (point-min))
+                        (re-search-forward "^\\*+ \\(?:NEXT\\|IN-PROGRESS\\) " nil t)))
+            (has-outcome
+             (progn
+               (goto-char marker)
+               (and (looking-at-p "^\\*+[ \t]+Outcome")
+                    (let ((end (save-excursion (or (outline-next-heading) (point-max)))))
+                      (forward-line 1)
+                      (re-search-forward "^[ \t]*[^ \t\n:#]" end t))))))
+       (list :file file :title title :area area :marker marker
+             :paused paused :has-next has-next :has-outcome has-outcome)))))
+
+(defun my/project-agenda-note (project)
+  "What the project index says after PROJECT's title, or \"\".
+A paused project says so; an active one says what it lacks (gtd-flow.el)."
+  (cond ((plist-get project :paused) "  (paused)")
+        (t (let ((lacks (delq nil (list (unless (plist-get project :has-outcome) "no outcome")
+                                        (unless (plist-get project :has-next) "no NEXT")))))
+             (if lacks (concat "  — " (mapconcat #'identity lacks ", ")) "")))))
 
 (defun my/org-agenda-projects (&optional _match)
   "Show every active project file once, grouped by area.
@@ -66,16 +88,23 @@ heading, or the start of the file when it has no Outcome heading."
       (insert (propertize "Current Projects\n" 'face 'org-agenda-structure))
       (dolist (area (append known-areas other-areas))
         (let ((area-projects
+               ;; active projects first, then the paused ones; by title inside each
                (sort (seq-filter (lambda (p) (equal area (plist-get p :area))) projects)
                      (lambda (a b)
-                       (string-lessp (plist-get a :title) (plist-get b :title))))))
+                       (let ((pa (and (plist-get a :paused) t))
+                             (pb (and (plist-get b :paused) t)))
+                         (if (eq pa pb)
+                             (string-lessp (plist-get a :title) (plist-get b :title))
+                           pb))))))
           (when area-projects
             (insert "\n" (propertize area 'face 'org-agenda-structure) "\n")
             (dolist (project area-projects)
               (let ((beg (point))
                     (marker (plist-get project :marker))
                     (title (plist-get project :title)))
-                (insert "  " title "\n")
+                (insert "  " title
+                        (propertize (my/project-agenda-note project) 'face 'shadow)
+                        "\n")
                 (add-text-properties
                  beg (point)
                  `(org-marker ,marker org-hd-marker ,marker org-category ,title
@@ -178,8 +207,13 @@ For others: Structure is Brain/Resources/Type_Name_Author.org"
 (defun my/activity-auto-refile ()
   "Auto-refile ACTIVITY_TYPE entries to the Area's Tasks section.
 Uses the project selected in Toggl (stored in my/last-toggl-project-choice).
-After refile, saves and opens today's agenda."
+After refile, saves and opens today's agenda.
+Only for entries still in the inbox (a fresh C-c c t capture): an
+activity already in its hub would be cut, re-pasted and its buffer
+killed under the running clock."
   (when (and (derived-mode-p 'org-mode)
+             (when-let ((file (buffer-file-name (or (buffer-base-buffer) (current-buffer)))))
+               (file-equal-p file my/inbox-file))
              (org-entry-get (point) "ACTIVITY_TYPE")
              my/last-toggl-project-choice)
     (let ((area-file (my/area-hub-file my/last-toggl-project-choice))
@@ -213,20 +247,6 @@ After refile, saves and opens today's agenda."
 ;; Add after Toggl hook (use high depth to ensure it runs AFTER toggl hook)
 (add-hook 'org-clock-in-hook #'my/activity-auto-refile 90)
 
-
-(defun journal--ensure-daily-heading ()
-  "Create the top-level daily heading (* YYYY-MM-DD Day) for today if it doesn't exist, and position point after it."
-  (goto-char (point-min))
-  (let* ((day-heading-text (format-time-string "%Y-%m-%d %A"))
-         (day-regex (format "^\\* %s$" day-heading-text)))
-    ;; Search for a top-level heading matching today's date
-    (unless (re-search-forward day-regex nil t)
-      ;; If not found, insert it at the bottom of the file
-      (goto-char (point-max))
-      (unless (bolp) (insert "\n"))  ; Ensure we're on a new line
-      (insert (format "\n* %s\n" day-heading-text)))
-    ;; Move to end of the heading line (whether found or created)
-    (end-of-line)))
 
 (defun my/review-capture-position ()
   "Position point at the end of the current year's review subtree."
@@ -359,7 +379,10 @@ description."
         ("j" "Journal" plain
          (file+function ,my/journal-file journal--ensure-daily-heading)
          "** %<%I:%M %p>:\n:PROPERTIES:\n:AREA: Personal\n:END:\n:LOGBOOK:\n:END:\n- src: %a\n- %?"
-         :empty-lines 1)
+         :empty-lines 1
+         ;; journal.el: the day starts at 4 am; words go on the Journal habit
+         :prepare-finalize my/journal-capture-count
+         :after-finalize my/journal-capture-log)
 
         ("m" "Monthly Review" plain
          (file+function ,my/monthly-reviews-file my/review-capture-position)
@@ -436,8 +459,11 @@ description."
 (advice-add 'org-habit-insert-consistency-graphs :override #'ignore)
 
 (setq org-todo-keywords
-      '((sequence "TODO(t)" "IN-PROGRESS(p)" "HOLD(h)" "WAITING(w)" "DELAYED(f)"
+      '((sequence "TODO(t)" "NEXT(n)" "IN-PROGRESS(p)" "HOLD(h)" "WAITING(w)" "DELAYED(f)"
                   "|" "DONE(d)" "CANCELED(c)")))
+;; TODO is backlog, NEXT is promised for this week, IN-PROGRESS is the sitting
+;; being clocked (gtd-flow.el).  WAITING is blocked on a person, DELAYED is
+;; snoozed by me, HOLD is a sitting stopped before it was done.
 
 ;; DELAYED is an open state (it counts in [/] cookies and is never "done"),
 ;; but it stays out of every agenda view until `my/agenda-toggle-delayed'
@@ -507,8 +533,15 @@ day view's 7-day warning window.  Future-scheduled tasks stay in the backlog."
               (and deadline (<= (time-to-days deadline) (+ today 7))))
       (save-excursion (or (outline-next-heading) (point-max))))))
 
+(defun my/agenda-skip-backlog ()
+  "Skip what the backlog should not list.
+That is what the day view already shows, tasks of paused projects and
+stale TODOs (gtd-flow.el); the weekly review lists the stale ones."
+  (or (my/agenda-skip-if-in-day-view)
+      (my/agenda-skip-paused-or-stale)))
+
 (defun my/gtd-standard-header ()
-  "Return the standard agenda blocks: Day View + In Progress."
+  "Return the standard agenda blocks: Day View + In Progress + This Week."
   `((agenda ""
             ((org-agenda-span 'day)
              (org-agenda-sorting-strategy
@@ -517,13 +550,18 @@ day view's 7-day warning window.  Future-scheduled tasks stay in the backlog."
              (org-super-agenda-groups
               '((:name "⭐ Daily Highlight" :property "HIGHLIGHT")
                 (:name "Today's Schedule"  :time-grid t)
-                (:name "Scheduled"         :todo "TODO")
+                (:name "Scheduled"         :todo ("TODO" "NEXT"))
                 (:name "Deadlines"         :deadline t)
                 (:name "Overdue"           :deadline past :scheduled past)
                 (:discard (:anything t))))))
     (todo "HOLD|IN-PROGRESS|WAITING"
           ((org-agenda-overriding-header "In Progress")
-           (org-agenda-files (my/get-area-files))))))
+           (org-agenda-files (my/get-area-files))))
+    (todo "NEXT"
+          ((org-agenda-overriding-header "This Week")
+           (org-agenda-files (my/get-area-files))
+           (org-super-agenda-groups '((:auto-category t)))
+           (org-agenda-skip-function #'my/agenda-skip-if-in-day-view)))))
 
 (setq org-agenda-custom-commands
       `(("o" "GTD Dashboard"
@@ -538,7 +576,7 @@ day view's 7-day warning window.  Future-scheduled tasks stay in the backlog."
                 ((org-agenda-overriding-header "Projects & Areas (Backlog)")
                  (org-agenda-files (my/get-area-files))
                  (org-super-agenda-groups '((:auto-category t)))
-                 (org-agenda-skip-function #'my/agenda-skip-if-in-day-view)))
+                 (org-agenda-skip-function #'my/agenda-skip-backlog)))
           (todo "TODO|HOLD|WAITING"
                 ((org-agenda-overriding-header "Someday/Maybe")
                  (org-agenda-files (list my/someday-file)))))
@@ -568,12 +606,24 @@ day view's 7-day warning window.  Future-scheduled tasks stay in the backlog."
                    (org-agenda-entry-types '(:scheduled :deadline))
                    (org-agenda-skip-function
                     '(org-agenda-skip-entry-if 'todo '("DONE" "CANCELED")))))
-          ;; everything still open — exclude rituals
+          ;; what was promised and is still open
+          (todo "NEXT|IN-PROGRESS"
+                ((org-agenda-overriding-header "This Week's Leftovers — keep as NEXT, or back to TODO")
+                 (org-agenda-files (my/get-area-files))
+                 (org-super-agenda-groups '((:auto-category t)))))
+          ;; backlog nobody touched for `my/stale-days' (gtd-flow.el)
+          (todo "TODO"
+                ((org-agenda-overriding-header "Stale — keep, move to someday, or cancel")
+                 (org-agenda-files (my/get-area-files))
+                 (org-super-agenda-groups '((:auto-category t)))
+                 (org-agenda-skip-function #'my/agenda-skip-unless-stale)))
+          ;; live backlog: active projects, not stale — exclude rituals
           (todo "TODO|HOLD|WAITING|DELAYED"
-                ((org-agenda-overriding-header "Open Tasks — schedule for next week")
+                ((org-agenda-overriding-header "Backlog — carve about five and make them NEXT")
                  (org-agenda-files (seq-remove (lambda (f) (equal f my/rituals-file))
                                                (org-agenda-files)))
-                 (org-super-agenda-groups '((:auto-category t)))))
+                 (org-super-agenda-groups '((:auto-category t)))
+                 (org-agenda-skip-function #'my/agenda-skip-paused-or-stale)))
           ;; someday/maybe — promote or drop?
           (todo "TODO"
                 ((org-agenda-overriding-header "Someday/Maybe — promote or drop?")
@@ -601,7 +651,7 @@ day view's 7-day warning window.  Future-scheduled tasks stay in the backlog."
          nil)
 
         ("p" "Projects"
-         ((todo "TODO|IN-PROGRESS|HOLD|WAITING|DELAYED"
+         ((todo "TODO|NEXT|IN-PROGRESS|HOLD|WAITING|DELAYED"
                 ((org-agenda-overriding-header "Projects")
                  (org-agenda-files (my/get-project-files))
                  (org-super-agenda-groups '((:auto-category t)))
