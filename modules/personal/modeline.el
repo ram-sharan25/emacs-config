@@ -61,6 +61,15 @@
              (rsr/modeline-org-clock))
         ""))
 
+  ;; Global too: the current agent workspace, which agent-sessions keeps in
+  ;; `global-mode-string'.  This layout has no `misc-info' segment to draw that.
+  (doom-modeline-def-segment rsr/agent-workspace
+    "The current agent workspace's name."
+    (or (and (doom-modeline--segment-visible 'rsr/agent-workspace)
+             (fboundp 'rsr/agent-workspace-mode-line)
+             (rsr/agent-workspace-mode-line))
+        ""))
+
   ;; doom's `major-mode' segment without the text-scale amount it appends.
   (doom-modeline-def-segment rsr/major-mode
     "The major mode name."
@@ -72,10 +81,10 @@
                  'local-map mode-line-major-mode-keymap)
      (doom-modeline-spc)))
 
-  ;; Branch, file name; clocked task, workspace, file type, time.
+  ;; Branch, file name; clocked task, agent workspace, workspace, file type, time.
   (doom-modeline-def-modeline 'rsr/default
     '(vcs buffer-info-simple)
-    '(rsr/clock persp-name rsr/major-mode time))
+    '(rsr/clock rsr/agent-workspace persp-name rsr/major-mode time))
 
   (doom-modeline-set-modeline 'rsr/default t)
 
