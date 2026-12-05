@@ -105,14 +105,16 @@ stage as a child of the current session (dashboard =c= opens the menu with it on
 | n/p | next / prev           | M-n/M-p | move row down / up            |
 | SPC | edit title            | e       | edit note                     |
 | t   | cycle state           | u, m    | mark unread                   |
-| d   | file diff             | v / V   | display / display or browse   |
-| w   | copy attachment       | k       | remove row (kill terminal)    |
-| b   | branch                | B       | mark parent                   |
+| o   | jump, pick a window   | v       | display, don't select         |
+| w   | copy session link     | k       | remove row (kill terminal)    |
+| b   | branch                | B / D   | mark / forget fork parent     |
 | R   | restore               | g       | refresh                       |
 | s   | toggle sort           | F       | move row; edit folder / workspace |
 | +   | new terminal          | W       | workspace in / out of working view |
 | c   | workflow menu, child  | y       | bring inbox item in           |
-| S   | fixed order on/off    | C-c C-o | clear manual order            |
+| S   | needing you on top    | C-c C-o | clear manual order            |
+| Z   | new worktree + agent  | a       | review a plan (Plannotator)   |
+| ?/h | help                  | S-TAB   | one more level                |
 
 * C-c e  Finance (hledger)
 | a | add expense or purchase (=C-u= choose kind) | b | this month vs caps |
@@ -155,8 +157,10 @@ attaches one with its picker (=A= agents and shells, =C-u= asks the owner first)
 
 =C-u= on a find key looks at the whole current workspace; =C-c S= is the find
 letters and =SPC= there at every level. In the list buffer: =^= up, =RET= or =>=
-down / open, kind letters narrow, =k= remove, =y= bring in, =l= relabel, =K= kind,
-=m= move, =+= attach, =G= refresh, =q= quit.
+down / open, kind letters narrow, =b= inbox only, =k= remove, =y= bring in,
+=l= relabel, =K= kind, =m= move, =+= attach, =G= refresh, =q= quit, ~=~ diff a
+sent file's last two versions (=C-u= ~=~: choose a version, or every one against
+the next). In a history list (=C-c s h=): =a= attach again, =D= clear it.
 
 * C-b  In a keel pane
 | %   | split right           | "   | split below          |
