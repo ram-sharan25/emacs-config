@@ -101,17 +101,17 @@ stage as a child of the current session (dashboard =c= opens the menu with it on
 | m | menu            |   |                    |
 
 * Agent dashboard (=C-c i d=)
-| RET | jump to session       | N / P   | next / prev needing attention |
+| RET | jump (workspace: switch) | N / P   | next / prev needing attention |
 | n/p | next / prev           | M-n/M-p | move row down / up            |
 | SPC | edit title            | e       | edit note                     |
 | t   | cycle state           | u, m    | mark unread                   |
 | d   | file diff             | v / V   | display / display or browse   |
-| w   | copy attachment       | k       | kill                          |
+| w   | copy attachment       | k       | remove row (kill terminal)    |
 | b   | branch                | B       | mark parent                   |
 | R   | restore               | g       | refresh                       |
-| s   | toggle sort           | f / F   | folder view / folder action   |
-| +   | new terminal          | O       | open: c code, p plans, t terminal |
-| c   | workflow menu, child  | y       | bring in                      |
+| s   | toggle sort           | F       | move row; edit folder / workspace |
+| +   | new terminal          | W       | workspace in / out of working view |
+| c   | workflow menu, child  | y       | bring inbox item in           |
 | S   | fixed order on/off    | C-c C-o | clear manual order            |
 
 * C-c e  Finance (hledger)
@@ -137,12 +137,32 @@ stage as a child of the current session (dashboard =c= opens the menu with it on
 | p | open paper | n | paper note | c | insert citation |
 
 * C-c s  Workspace jump
-| p | plan | c | code | a | agent |
-| t | terminal (existing shell) | g | agenda | n | note |
-| o | other | s | everything | l | attach |
-| e | edit | T | new terminal (checkout root, beside) |   |   |
+Lowercase finds, uppercase attaches one of that kind here, =l= attaches this,
+=s= switches (=C-c s s=). "Here" is the level at point: the agent or shell you are in, the
+dashboard row / folder / workspace under the cursor, else the current workspace.
+| s | switch workspace (new name creates) | SPC / e | list at this level and below |
+| b | inbox list                           | l | attach thing at point (asks owner) |
+| m | move agent / shell to a workspace    | h | history of this workspace name |
+| d | working view                         | D | full dashboard (=C-c i d= too) |
+| T | new terminal (checkout root, beside) |   |   |
 
-=C-c S= is the same letters across every level.
+Find a kind (one match opens, several list, none offers to attach); the capital
+attaches one with its picker (=A= agents and shells, =C-u= asks the owner first):
+| p / P | plan     | c / C | codebase | w / W | worktree |
+| a / A | agent    | t     | terminal | g / G | agenda   |
+| n / N | note     | i / I | issue    | r / R | pull request |
+| f / F | file     | o / O | other    |   |   |
+
+=C-u= on a find key looks at the whole current workspace; =C-c S= is the find
+letters and =SPC= there at every level. In the list buffer: =^= up, =RET= or =>=
+down / open, kind letters narrow, =k= remove, =y= bring in, =l= relabel, =K= kind,
+=m= move, =+= attach, =G= refresh, =q= quit.
+
+* C-b  In a keel pane
+| %   | split right           | "   | split below          |
+| c   | new shell here        | n/p | next / prev terminal |
+| s   | switch workspace      | f   | sessionizer (workspace or project) |
+| x   | end terminal          | C-b | literal C-b          |
 
 * C-c g  Google calendar
 | p | push heading (Org, agenda, timeblock) | o | open calendar |
