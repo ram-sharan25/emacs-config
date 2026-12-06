@@ -81,3 +81,6 @@ agent-sessions.db*
 forge-database.sqlite
 code-review-db-file.sqlite
 code-review-error.log
+
+# agent-sessions runtime mail/hook spool (data, not config)
+agent-sessions-spool/
