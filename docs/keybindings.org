@@ -164,7 +164,9 @@ Use =C-.= (Embark), then =k= remove/dismiss, =y= bring in, =l= relabel, =K= chan
 kind, =m= move, =w= copy target, or ~=~ diff the latest two submitted versions
 (=C-u= before ~=~: choose a version or diff each against the next).
 Use =embark-act-all= (=C-. A= in Embark) then =k=, =m=, or =l= to edit filtered
-attachments as a batch with one confirmation.
+attachments as a batch. Remove confirms once; move and relabel ask for one
+destination or label, apart from Embark's own optional confirmation. Derived
+rows are skipped.
 In history (=C-c s h=), =C-. a= attaches again and =C-c D= clears history after asking;
 =C-. w= still copies, and =C-.= then ~=~ diffs.
 
@@ -177,6 +179,7 @@ In history (=C-c s h=), =C-. a= attaches again and =C-c D= clears history after 
 Workspace switch (=C-c s s= or =C-b s=) and the sessionizer (=C-b f=) also use
 the centred popup. With Consult loaded, =M-.= previews a live workspace's
 saved screen on demand; =C-g= restores your original layout without switching.
+With no unread workspace mail, =C-c s s RET= switches to the previous workspace.
 
 * C-c g  Google calendar
 | p | push heading (Org, agenda, timeblock) | o | open calendar |
