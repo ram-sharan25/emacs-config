@@ -29,6 +29,25 @@
   :init
   (vertico-mode))
 
+(use-package vertico-posframe
+  :ensure t
+  :after vertico
+  :demand t
+  :init
+  ;; Keep the posframe toggle out of all other Vertico prompts.
+  (setq vertico-posframe-vertico-multiform-key nil)
+  :config
+  (defun rsr/attachment-posframe-size (buffer)
+    "Size the attachment picker to 62% of the parent frame's columns."
+    (let ((size (vertico-posframe-get-size buffer)))
+      (plist-put size :width (round (* 0.62 (frame-width))))))
+  (dolist (category '(agent-attachment agent-attachment-history))
+    (setf (alist-get category vertico-multiform-categories)
+          '(posframe
+            (vertico-posframe-poshandler . posframe-poshandler-frame-center)
+            (vertico-posframe-size-function . rsr/attachment-posframe-size))))
+  (vertico-multiform-mode 1))
+
 ;;; --- Orderless (fuzzy matching) ---
 
 (use-package orderless

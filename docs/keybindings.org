@@ -148,19 +148,22 @@ dashboard row / folder / workspace under the cursor, else the current workspace.
 | d | working view                         | D | full dashboard (=C-c i d= too) |
 | T | new terminal (checkout root, beside) |   |   |
 
-Find a kind (one match opens, several list, none offers to attach); the capital
+Find a kind (one match opens, several show a picker, none offers to attach); the capital
 attaches one with its picker (=A= agents and shells, =C-u= asks the owner first):
 | p / P | plan     | c / C | codebase | w / W | worktree |
 | a / A | agent    | t     | terminal | g / G | agenda   |
 | n / N | note     | i / I | issue    | r / R | pull request |
 | f / F | file     | o / O | other    |   |   |
 
-=C-u= on a find key looks at the whole current workspace; =C-c S= is the find
-letters and =SPC= there at every level. In the list buffer: =^= up, =RET= or =>=
-down / open, kind letters narrow, =b= inbox only, =k= remove, =y= bring in,
-=l= relabel, =K= kind, =m= move, =+= attach, =G= refresh, =q= quit, ~=~ diff a
-sent file's last two versions (=C-u= ~=~: choose a version, or every one against
-the next). In a history list (=C-c s h=): =a= attach again, =D= clear it.
+=C-u= on a find key looks at the whole current workspace; =C-c S= runs the find
+letters and =SPC= at that level. In the Vertico attachments popup, =RET= opens,
+=C-g= quits, =C-c ^= goes up, and =C-c += attaches here. With Consult, press a kind
+letter then =SPC= to narrow (=b SPC= for Inbox); =DEL= on empty input widens.
+Use =C-.= (Embark), then =k= remove/dismiss, =y= bring in, =l= relabel, =K= change
+kind, =m= move, =w= copy target, or ~=~ diff the latest two submitted versions
+(=C-u= before ~=~: choose a version or diff each against the next).
+In history (=C-c s h=), =C-. a= attaches again and =C-c D= clears history after asking;
+=C-. w= still copies, and =C-.= then ~=~ diffs.
 
 * C-b  In a keel pane
 | %   | split right           | "   | split below          |
