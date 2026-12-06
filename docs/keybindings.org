@@ -114,6 +114,7 @@ stage as a child of the current session (dashboard =c= opens the menu with it on
 | S   | needing you on top    | C-c C-o | clear manual order            |
 | Z   | new worktree + agent  | a       | review a plan (Plannotator)   |
 | ?/h | help                  | S-TAB   | one more level                |
+| V   | toggle full / working view |    |                               |
 
 * C-c e  Finance (hledger)
 | a | add expense or purchase (=C-u= choose kind) | b | this month vs caps |
