@@ -158,5 +158,34 @@
 (global-unset-key [S-up])
 (global-unset-key [S-down])
 
+;;; --- Agent Sessions Working View Popup ---
+
+(setq rsr/agent-sessions-working-view-display 'popup)
+
+(defun rsr/working-view-child-frame-size (window)
+  "Size and center WINDOW's child frame to 60%x70% of its parent frame."
+  (let* ((frame (window-frame window))
+         (parent (or (frame-parent frame) (selected-frame))))
+    (modify-frame-parameters
+     frame
+     `((width . ,(round (* 0.6 (frame-width parent))))
+       (height . ,(round (* 0.7 (frame-height parent))))
+       (left . 0.5)
+       (top . 0.5)))))
+
+;; Match vertico-posframe's default 2px gray50 border on the child frame.
+(set-face-attribute 'child-frame-border nil :background "gray50")
+
+(add-to-list 'display-buffer-alist
+             `(,(rx bos "*agent-sessions: working*" eos)
+               (display-buffer-in-child-frame)
+               (window-size . rsr/working-view-child-frame-size)
+               (child-frame-parameters
+                . ((left . 0.5)
+                   (top . 0.5)
+                   (child-frame-border-width . 2)
+                   (internal-border-width . 2)
+                   (minibuffer . nil)))))
+
 (provide 'manage-window-config)
 ;;; manage-window-config.el ends here
