@@ -156,12 +156,15 @@ attaches one with its picker (=A= agents and shells, =C-u= asks the owner first)
 | f / F | file     | o / O | other    |   |   |
 
 =C-u= on a find key looks at the whole current workspace; =C-c S= runs the find
-letters and =SPC= at that level. In the Vertico attachments popup, =RET= opens,
-=C-g= quits, =C-c ^= goes up, and =C-c += attaches here. With Consult, press a kind
-letter then =SPC= to narrow (=b SPC= for Inbox); =DEL= on empty input widens.
+letters and =SPC= at that level. The Vertico popup shows your location in the
+prompt. =RET= opens, =C-g= quits, =C-c ^= goes up, and =C-c += attaches here.
+With Consult loaded, scrolling previews local attachments when possible.
+Press a kind letter then =SPC= to narrow (=b SPC= for Inbox); =DEL= on empty input widens.
 Use =C-.= (Embark), then =k= remove/dismiss, =y= bring in, =l= relabel, =K= change
 kind, =m= move, =w= copy target, or ~=~ diff the latest two submitted versions
 (=C-u= before ~=~: choose a version or diff each against the next).
+Use =embark-act-all= (=C-. A= in Embark) then =k=, =m=, or =l= to edit filtered
+attachments as a batch with one confirmation.
 In history (=C-c s h=), =C-. a= attaches again and =C-c D= clears history after asking;
 =C-. w= still copies, and =C-.= then ~=~ diffs.
 
@@ -170,6 +173,10 @@ In history (=C-c s h=), =C-. a= attaches again and =C-c D= clears history after 
 | c   | new shell here        | n/p | next / prev terminal |
 | s   | switch workspace      | f   | sessionizer (workspace or project) |
 | x   | end terminal          | C-b | literal C-b          |
+
+Workspace switch (=C-c s s= or =C-b s=) and the sessionizer (=C-b f=) also use
+the centred popup. With Consult loaded, =M-.= previews a live workspace's
+saved screen on demand; =C-g= restores your original layout without switching.
 
 * C-c g  Google calendar
 | p | push heading (Org, agenda, timeblock) | o | open calendar |
