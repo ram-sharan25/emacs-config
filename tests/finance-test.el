@@ -385,6 +385,26 @@ Binds `dir' to the ledger directory."
             (should (equal (alist-get 'skipped (alist-get 'totals (my/finance-import (list csv)))) 9)))
         (kill-buffer buf)))))
 
+(ert-deftest finance-import-refuses-modified-journal-before-writing ()
+  (finance-test--with-ledger "essc-rimal26-m"
+    (let* ((my/finance-import-script (expand-file-name "../../scripts/finance-import.py" finance-test--fixtures))
+           (csv (expand-file-name "discover.csv" finance-test--fixtures))
+           (before (finance-test--read "mac.journal"))
+           (buf (find-file-noselect (expand-file-name "mac.journal" dir))))
+      (unwind-protect
+          (progn
+            (with-current-buffer buf (goto-char (point-max)) (insert "; unsaved edit\n"))
+            ;; A dry run leaves the modified buffer alone.
+            (my/finance-import (list csv) t)
+            (should-error (my/finance-import (list csv)) :type 'user-error)
+            (should (equal before (finance-test--read "mac.journal")))
+            (should-not (directory-files (expand-file-name "matched" dir) nil "\\.csv\\'"))
+            (with-current-buffer buf
+              (should (buffer-modified-p))
+              (should (string-match-p "unsaved edit" (buffer-string)))))
+        (with-current-buffer buf (set-buffer-modified-p nil))
+        (kill-buffer buf)))))
+
 (ert-deftest finance-import-error-is-a-user-error ()
   (finance-test--with-ledger "essc-rimal26-m"
     (let ((my/finance-import-script (expand-file-name "../../scripts/finance-import.py" finance-test--fixtures))

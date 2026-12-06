@@ -483,6 +483,10 @@ a prefix argument, DRY-RUN: show what would happen and write nothing."
                     (and csvs (file-name-nondirectory (car csvs)))))
            current-prefix-arg)))
   (unless files (user-error "Finance: no CSV chosen"))
+  (unless dry-run
+    (when-let ((buffer (find-buffer-visiting (my/finance-journal))))
+      (when (buffer-modified-p buffer)
+        (user-error "Finance: save or revert %s first" (buffer-name buffer)))))
   (let ((summary (my/finance-run-import files dry-run)))
     (unless dry-run
       (when-let ((buffer (find-buffer-visiting (my/finance-journal))))
