@@ -67,9 +67,10 @@ projects sort last; an active one shows what it lacks (no outcome, no NEXT).
 
 * C-c i  AI and agents
 | i | default agent in keel | p | Pi in keel             |
-| g | Antigravity in keel   | l | back to the last agent |
-| r | send region to agent  | w | planning workflow …    |
-| o | logs overview         | n | NotebookLM …           |
+| g | Antigravity in keel   | k | kill agent             |
+| l | back to the last agent | r | send region to agent  |
+| w | planning workflow …   | o | logs overview          |
+| n | NotebookLM …          |   |                        |
 
 ** C-c i w  Planning workflow menu
 =-a= cycles the agent (shown in the menu, kept until changed); =-c= opens the
