@@ -29,6 +29,13 @@
   :init
   (vertico-mode))
 
+(defconst rsr/agent-popup-width-fraction 0.62
+  "Fraction of the parent frame's column width used by agent popups.")
+
+(defun rsr/agent-popup-width (&optional frame)
+  "Return the popup width in columns for FRAME (default selected frame)."
+  (round (* rsr/agent-popup-width-fraction (frame-width frame))))
+
 (use-package vertico-posframe
   :ensure t
   :after vertico
@@ -40,7 +47,7 @@
   (defun rsr/agent-picker-posframe-size (buffer)
     "Size attachment and workspace pickers to 62% of the parent frame's columns."
     (let ((size (vertico-posframe-get-size buffer)))
-      (plist-put size :width (round (* 0.62 (frame-width))))))
+      (plist-put size :width (rsr/agent-popup-width))))
   (dolist (category '(agent-attachment agent-attachment-history agent-workspace agent-sessionizer))
     (setf (alist-get category vertico-multiform-categories)
           '(posframe
@@ -163,29 +170,56 @@
 (setq rsr/agent-sessions-working-view-display 'popup)
 
 (defun rsr/working-view-child-frame-size (window)
-  "Size and center WINDOW's child frame to 60%x70% of its parent frame."
+  "Size and center WINDOW's child frame to match vertico-posframe popups."
   (let* ((frame (window-frame window))
-         (parent (or (frame-parent frame) (selected-frame))))
+         (parent (or (frame-parent frame) (selected-frame)))
+         (font (or (frame-parameter parent 'font)
+                   (let ((f (face-attribute 'default :font parent)))
+                     (and (not (eq f 'unspecified)) f)))))
     (modify-frame-parameters
      frame
-     `((width . ,(round (* 0.6 (frame-width parent))))
-       (height . ,(round (* 0.7 (frame-height parent))))
-       (left . 0.5)
-       (top . 0.5)))))
+     `(,@(when font `((font . ,font)))
+       (width . ,(rsr/agent-popup-width parent))
+       (height . ,(round (* 0.7 (frame-height parent))))))
+    (let* ((info (list :parent-frame-width (frame-pixel-width parent)
+                       :parent-frame-height (frame-pixel-height parent)
+                       :posframe-width (frame-pixel-width frame)
+                       :posframe-height (frame-pixel-height frame)))
+           (pos (if (fboundp 'posframe-poshandler-frame-center)
+                    (posframe-poshandler-frame-center info)
+                  (cons (/ (- (plist-get info :parent-frame-width)
+                              (plist-get info :posframe-width))
+                           2)
+                        (/ (- (plist-get info :parent-frame-height)
+                              (plist-get info :posframe-height))
+                           2)))))
+      (modify-frame-parameters
+       frame
+       `((left . ,(car pos))
+         (top . ,(cdr pos)))))))
 
-;; Match vertico-posframe's default 2px gray50 border on the child frame.
-(set-face-attribute 'child-frame-border nil :background "gray50")
-
-(add-to-list 'display-buffer-alist
-             `(,(rx bos "*agent-sessions: working*" eos)
-               (display-buffer-in-child-frame)
-               (window-size . rsr/working-view-child-frame-size)
-               (child-frame-parameters
-                . ((left . 0.5)
-                   (top . 0.5)
-                   (child-frame-border-width . 2)
-                   (internal-border-width . 2)
-                   (minibuffer . nil)))))
+;; Match vertico-posframe's border face color and width on the child frame.
+(let ((border-color (and (facep 'vertico-posframe-border)
+                         (face-attribute 'vertico-posframe-border :background nil t)))
+      (border-width (if (boundp 'vertico-posframe-border-width)
+                        vertico-posframe-border-width
+                      2)))
+  (set-face-attribute 'child-frame-border nil
+                      :background (if (and border-color
+                                           (not (eq border-color 'unspecified)))
+                                      border-color
+                                    "gray50"))
+  (add-to-list 'display-buffer-alist
+               `(,(rx bos "*agent-sessions: working*" eos)
+                 (display-buffer-in-child-frame)
+                 (window-size . rsr/working-view-child-frame-size)
+                 (window-parameters . ((mode-line-format . none)))
+                 (child-frame-parameters
+                  . ((left . 0.5)
+                     (top . 0.5)
+                     (child-frame-border-width . ,border-width)
+                     (internal-border-width . ,border-width)
+                     (minibuffer . nil))))))
 
 (provide 'manage-window-config)
 ;;; manage-window-config.el ends here
