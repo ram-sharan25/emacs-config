@@ -45,14 +45,20 @@
   (setq vertico-posframe-vertico-multiform-key nil)
   :config
   (defun rsr/agent-picker-posframe-size (buffer)
-    "Size attachment and workspace pickers to 62% of the parent frame's columns."
-    (let ((size (vertico-posframe-get-size buffer)))
+    "Size agent pickers using BUFFER's row budget and 62% of the parent frame."
+    ;; Posframe calls this from the originating window; the count is local to
+    ;; the minibuffer, not that window's buffer.
+    (let ((size (with-current-buffer buffer (vertico-posframe-get-size buffer))))
       (plist-put size :width (rsr/agent-popup-width))))
-  (dolist (category '(agent-attachment agent-attachment-history agent-workspace agent-sessionizer agent-working-view))
+  (dolist (category '(agent-attachment agent-attachment-history agent-workspace
+                      agent-sessionizer agent-live-session agent-working-view))
     (setf (alist-get category vertico-multiform-categories)
           '(posframe
             (vertico-posframe-poshandler . posframe-poshandler-frame-center)
             (vertico-posframe-size-function . rsr/agent-picker-posframe-size))))
+  ;; Heading lines share this budget with the sessions and terminals.
+  (push '(vertico-count . 25)
+        (alist-get 'agent-working-view vertico-multiform-categories))
   (vertico-multiform-mode 1))
 
 ;;; --- Orderless (fuzzy matching) ---
