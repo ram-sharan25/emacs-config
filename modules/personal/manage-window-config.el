@@ -38,10 +38,10 @@
   (setq vertico-posframe-vertico-multiform-key nil)
   :config
   (defun rsr/attachment-posframe-size (buffer)
-    "Size the attachment picker to 62% of the parent frame's columns."
+    "Size the workspace pickers to 62% of the parent frame's columns."
     (let ((size (vertico-posframe-get-size buffer)))
       (plist-put size :width (round (* 0.62 (frame-width))))))
-  (dolist (category '(agent-attachment agent-attachment-history))
+  (dolist (category '(agent-attachment agent-attachment-history agent-workspace agent-sessionizer))
     (setf (alist-get category vertico-multiform-categories)
           '(posframe
             (vertico-posframe-poshandler . posframe-poshandler-frame-center)
