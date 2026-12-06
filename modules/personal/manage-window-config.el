@@ -53,29 +53,7 @@
           '(posframe
             (vertico-posframe-poshandler . posframe-poshandler-frame-center)
             (vertico-posframe-size-function . rsr/agent-picker-posframe-size))))
-  (defun rsr/vertico-posframe--cleanup (stack-depth)
-    "Ensure `vertico-posframe-mode' does not leak after a prompt exits or aborts."
-    (while (> (length vertico-multiform--stack) stack-depth)
-      (vertico-multiform--toggle -1)
-      (pop vertico-multiform--stack))
-    (when (and vertico-posframe-mode
-               (or (zerop (minibuffer-depth))
-                   (not (memq 'vertico-posframe-mode (car vertico-multiform--stack)))))
-      (vertico-posframe-mode -1)))
-  (defun rsr/vertico-posframe--around-advice (orig-fn &rest args)
-    "Prevent `vertico-posframe-mode' from leaking across aborted minibuffers."
-    (let ((stack-depth (length vertico-multiform--stack)))
-      (unwind-protect
-          (apply orig-fn args)
-        (rsr/vertico-posframe--cleanup stack-depth))))
-  (defun rsr/vertico-posframe--on-minibuffer-exit ()
-    "Ensure `vertico-posframe-mode' is disabled when returning to depth 0."
-    (when (and (<= (minibuffer-depth) 1) vertico-posframe-mode)
-      (vertico-posframe-mode -1)))
-  (vertico-multiform-mode 1)
-  (vertico-posframe-mode -1)
-  (add-hook 'minibuffer-exit-hook #'rsr/vertico-posframe--on-minibuffer-exit 90)
-  (advice-add 'vertico--advice :around #'rsr/vertico-posframe--around-advice))
+  (vertico-multiform-mode 1))
 
 ;;; --- Orderless (fuzzy matching) ---
 
