@@ -37,15 +37,15 @@
   ;; Keep the posframe toggle out of all other Vertico prompts.
   (setq vertico-posframe-vertico-multiform-key nil)
   :config
-  (defun rsr/attachment-posframe-size (buffer)
-    "Size the workspace pickers to 62% of the parent frame's columns."
+  (defun rsr/agent-picker-posframe-size (buffer)
+    "Size attachment and workspace pickers to 62% of the parent frame's columns."
     (let ((size (vertico-posframe-get-size buffer)))
       (plist-put size :width (round (* 0.62 (frame-width))))))
   (dolist (category '(agent-attachment agent-attachment-history agent-workspace agent-sessionizer))
     (setf (alist-get category vertico-multiform-categories)
           '(posframe
             (vertico-posframe-poshandler . posframe-poshandler-frame-center)
-            (vertico-posframe-size-function . rsr/attachment-posframe-size))))
+            (vertico-posframe-size-function . rsr/agent-picker-posframe-size))))
   (vertico-multiform-mode 1))
 
 ;;; --- Orderless (fuzzy matching) ---
