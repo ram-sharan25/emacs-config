@@ -198,6 +198,13 @@
        `((left . ,(car pos))
          (top . ,(cdr pos)))))))
 
+(defun rsr/working-view-display-in-child-frame (buffer alist)
+  "Display BUFFER in a child frame without running `after-make-frame-functions'.
+Avoids perspective hooks such as `persp-init-frame' failing when the
+working-view popup frame is created."
+  (let ((after-make-frame-functions nil))
+    (display-buffer-in-child-frame buffer alist)))
+
 ;; Match vertico-posframe's border face color and width on the child frame.
 (let ((border-color (and (facep 'vertico-posframe-border)
                          (face-attribute 'vertico-posframe-border :background nil t)))
@@ -211,7 +218,7 @@
                                     "gray50"))
   (add-to-list 'display-buffer-alist
                `(,(rx bos "*agent-sessions: working*" eos)
-                 (display-buffer-in-child-frame)
+                 (rsr/working-view-display-in-child-frame)
                  (window-size . rsr/working-view-child-frame-size)
                  (window-parameters . ((mode-line-format . none)))
                  (child-frame-parameters
