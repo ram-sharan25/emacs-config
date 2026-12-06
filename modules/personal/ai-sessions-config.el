@@ -9,7 +9,9 @@
 ;; (agent-workflow.el): lowercase opens a stage, uppercase its review, `-a'
 ;; cycles the agent (kept until changed), `-c' opens a child of the current
 ;; session, `y' bring in.  `rsr/ai-map' is defined in keymaps.el.
-;; C-c i l goes back to the last agent viewed (again to toggle).
+;; C-c i l goes back to the last agent viewed (again to toggle).  The full
+;; dashboard (C-c s d) and working-view picker (C-c s v; C-u for sidebar)
+;; live on `C-c s' (`rsr/agent-jump-map', loaded from `agent-jump').
 ;; Hook wiring into ~/.claude, ~/.codex and Pi is one-time:
 ;;   M-x rsr/agent-sessions-install
 
@@ -30,13 +32,12 @@
 (if (not (and (require 'agent-sessions nil t)
               (require 'agent-workflow nil t)))
     (display-warning 'ai-sessions-config
-                     "agent-sessions not found on load-path; the agent dashboard (C-c i d/l/r/w) is unavailable.")
+                     "agent-sessions not found on load-path; agent commands (C-c s, C-c i l/r/w) are unavailable.")
   (setq rsr/agent-sessions-terminal 'keel)
   ;; Workspace jump (C-c s / C-c S, bound in keymaps.el); a missing file costs the jump, not the dashboard.
   (require 'agent-jump nil t)
   ;; The database defaults to ~/.emacs.d/agent-sessions.db (gitignored).
 
-  (keymap-set rsr/ai-map "d" #'rsr/agent-sessions-list)          ; C-c i d
   (keymap-set rsr/ai-map "l" #'rsr/agent-sessions-visit-last-agent) ; C-c i l
   (keymap-set rsr/ai-map "r" #'rsr/agent-sessions-send-region)   ; C-c i r
   (keymap-set rsr/ai-map "w" #'rsr/agent-workflow-menu)           ; C-c i w

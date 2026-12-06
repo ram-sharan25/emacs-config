@@ -66,11 +66,10 @@ projects sort last; an active one shows what it lacks (no outcome, no NEXT).
 | l | manual log     |   |           |
 
 * C-c i  AI and agents
-| i | default agent in keel | d | agent dashboard       |
-| p | Pi in keel            | g | Antigravity in keel    |
+| i | default agent in keel | p | Pi in keel             |
+| g | Antigravity in keel   | l | back to the last agent |
 | r | send region to agent  | w | planning workflow …    |
 | o | logs overview         | n | NotebookLM …           |
-| l | back to the last agent |   |                        |
 
 ** C-c i w  Planning workflow menu
 =-a= cycles the agent (shown in the menu, kept until changed); =-c= opens the
@@ -100,7 +99,7 @@ stage as a child of the current session (dashboard =c= opens the menu with it on
 | q | abort           | = | show context       |
 | m | menu            |   |                    |
 
-* Agent dashboard (=C-c i d=)
+* Agent dashboard (=C-c s d=)
 | RET | jump (workspace: switch) | N / P   | next / prev needing attention |
 | n/p | next / prev           | M-n/M-p | move row down / up            |
 | SPC | edit title            | e       | edit note                     |
@@ -145,7 +144,7 @@ dashboard row / folder / workspace under the cursor, else the current workspace.
 | s | switch workspace (new name creates) | SPC / e | list at this level and below |
 | b | inbox list                           | l | attach thing at point (asks owner) |
 | m | move agent / shell to a workspace    | h | history of this workspace name |
-| d | working view                         | D | full dashboard (=C-c i d= too) |
+| d | full dashboard                       | v | working-view picker (=C-u= sidebar) |
 | T | new terminal (checkout root, beside) |   |   |
 
 Find a kind (one match opens, several show a picker, none offers to attach); the capital
@@ -176,9 +175,10 @@ In history (=C-c s h=), =C-. a= attaches again and =C-c D= clears history after 
 | s   | switch workspace      | f   | sessionizer (workspace or project) |
 | x   | end terminal          | C-b | literal C-b          |
 
-Workspace switch (=C-c s s= or =C-b s=) and the sessionizer (=C-b f=) also use
-the centred popup. With Consult loaded, =M-.= previews a live workspace's
-saved screen on demand; =C-g= restores your original layout without switching.
+Workspace switch (=C-c s s= or =C-b s=), the sessionizer (=C-b f=), and the
+working-view picker (=C-c s v=) also use the centred popup. With Consult
+loaded, =M-.= previews a live workspace's saved screen (or a live pane in
+=C-c s v=) on demand; =C-g= restores your original layout without switching.
 With no unread workspace mail, =C-c s s RET= switches to the previous workspace.
 
 * C-c g  Google calendar

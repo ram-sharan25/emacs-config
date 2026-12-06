@@ -48,7 +48,7 @@
     "Size attachment and workspace pickers to 62% of the parent frame's columns."
     (let ((size (vertico-posframe-get-size buffer)))
       (plist-put size :width (rsr/agent-popup-width))))
-  (dolist (category '(agent-attachment agent-attachment-history agent-workspace agent-sessionizer))
+  (dolist (category '(agent-attachment agent-attachment-history agent-workspace agent-sessionizer agent-working-view))
     (setf (alist-get category vertico-multiform-categories)
           '(posframe
             (vertico-posframe-poshandler . posframe-poshandler-frame-center)
@@ -164,69 +164,6 @@
 (global-unset-key [S-right])
 (global-unset-key [S-up])
 (global-unset-key [S-down])
-
-;;; --- Agent Sessions Working View Popup ---
-
-(setq rsr/agent-sessions-working-view-display 'popup)
-
-(defun rsr/working-view-child-frame-size (window)
-  "Size and center WINDOW's child frame to match vertico-posframe popups."
-  (let* ((frame (window-frame window))
-         (parent (or (frame-parent frame) (selected-frame)))
-         (font (or (frame-parameter parent 'font)
-                   (let ((f (face-attribute 'default :font parent)))
-                     (and (not (eq f 'unspecified)) f)))))
-    (modify-frame-parameters
-     frame
-     `(,@(when font `((font . ,font)))
-       (width . ,(rsr/agent-popup-width parent))
-       (height . ,(round (* 0.7 (frame-height parent))))))
-    (let* ((info (list :parent-frame-width (frame-pixel-width parent)
-                       :parent-frame-height (frame-pixel-height parent)
-                       :posframe-width (frame-pixel-width frame)
-                       :posframe-height (frame-pixel-height frame)))
-           (pos (if (fboundp 'posframe-poshandler-frame-center)
-                    (posframe-poshandler-frame-center info)
-                  (cons (/ (- (plist-get info :parent-frame-width)
-                              (plist-get info :posframe-width))
-                           2)
-                        (/ (- (plist-get info :parent-frame-height)
-                              (plist-get info :posframe-height))
-                           2)))))
-      (modify-frame-parameters
-       frame
-       `((left . ,(car pos))
-         (top . ,(cdr pos)))))))
-
-(defun rsr/working-view-display-in-child-frame (buffer alist)
-  "Display BUFFER in a child frame without running `after-make-frame-functions'.
-Avoids perspective hooks such as `persp-init-frame' failing when the
-working-view popup frame is created."
-  (let ((after-make-frame-functions nil))
-    (display-buffer-in-child-frame buffer alist)))
-
-;; Match vertico-posframe's border face color and width on the child frame.
-(let ((border-color (and (facep 'vertico-posframe-border)
-                         (face-attribute 'vertico-posframe-border :background nil t)))
-      (border-width (if (boundp 'vertico-posframe-border-width)
-                        vertico-posframe-border-width
-                      2)))
-  (set-face-attribute 'child-frame-border nil
-                      :background (if (and border-color
-                                           (not (eq border-color 'unspecified)))
-                                      border-color
-                                    "gray50"))
-  (add-to-list 'display-buffer-alist
-               `(,(rx bos "*agent-sessions: working*" eos)
-                 (rsr/working-view-display-in-child-frame)
-                 (window-size . rsr/working-view-child-frame-size)
-                 (window-parameters . ((mode-line-format . none)))
-                 (child-frame-parameters
-                  . ((left . 0.5)
-                     (top . 0.5)
-                     (child-frame-border-width . ,border-width)
-                     (internal-border-width . ,border-width)
-                     (minibuffer . nil))))))
 
 (provide 'manage-window-config)
 ;;; manage-window-config.el ends here
