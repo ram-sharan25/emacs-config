@@ -50,15 +50,11 @@
     ;; the minibuffer, not that window's buffer.
     (let ((size (with-current-buffer buffer (vertico-posframe-get-size buffer))))
       (plist-put size :width (rsr/agent-popup-width))))
-  (dolist (category '(agent-attachment agent-attachment-history agent-workspace
-                      agent-sessionizer agent-live-session agent-working-view))
+  (dolist (category '(agent-attachment agent-attachment-file agent-live-session))
     (setf (alist-get category vertico-multiform-categories)
           '(posframe
             (vertico-posframe-poshandler . posframe-poshandler-frame-center)
             (vertico-posframe-size-function . rsr/agent-picker-posframe-size))))
-  ;; Heading lines share this budget with the sessions and terminals.
-  (push '(vertico-count . 25)
-        (alist-get 'agent-working-view vertico-multiform-categories))
   (vertico-multiform-mode 1))
 
 ;;; --- Orderless (fuzzy matching) ---
