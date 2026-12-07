@@ -732,6 +732,8 @@ is asked for amount and metric habits."
 
 (defun my/habits-pause (from to &optional note habit)
   "Pause HABIT, or every live habit when nil, from FROM to TO (times).
+HABIT is one definition or a list of them; interactively, pick one or
+more titles separated by commas.
 Adds the range FROM..TO to HABIT_PAUSED in rituals.org, so its due days
 count neither done nor missed and the agenda hides it meanwhile.  TO nil
 leaves the pause open until you end it.  NOTE is kept in the habit's
@@ -739,21 +741,24 @@ HABIT_PAUSED_NOTE.  Return the number of habits paused."
   (interactive
    (let* ((all "All habits (vacation)")
           (defs (my/habit--live-definitions (my/habit--iso nil)))
-          (title (completing-read "Pause: " (cons all (mapcar (lambda (d) (plist-get d :title)) defs))
-                                  nil t nil nil all))
+          (titles (completing-read-multiple
+                   "Pause (several: separate with commas): "
+                   (cons all (mapcar (lambda (d) (plist-get d :title)) defs))
+                   nil t nil nil all))
           (from (org-read-date nil t nil "Pause from: "))
           (to (let ((time (org-read-date nil t nil "Pause to (empty: until you resume): ")))
                 ;; an empty answer reads as today; it means no end here
                 (unless (string-empty-p (string-trim org-read-date-final-answer))
                   time))))
      (list from to (read-string "Because (optional): ")
-           (unless (equal title all)
-             (seq-find (lambda (d) (equal (plist-get d :title) title)) defs)))))
+           (unless (or (null titles) (member all titles))
+             (seq-filter (lambda (d) (member (plist-get d :title) titles)) defs)))))
   (when (and to (string< (my/habit--iso to) (my/habit--iso from)))
     (user-error "The pause ends before it starts"))
   (let ((range (concat (my/habit--iso from) ".." (and to (my/habit--iso to))))
         (ids (if habit
-                 (list (plist-get habit :id))
+                 (mapcar (lambda (d) (plist-get d :id))
+                         (if (keywordp (car habit)) (list habit) habit))
                (mapcar (lambda (d) (plist-get d :id))
                        (my/habit--live-definitions (my/habit--iso from)))))
         (count 0))

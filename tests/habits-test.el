@@ -157,6 +157,15 @@
       (should (eq (habits-test--status "Read") 'pending))
       (should (eq (my/habit--status (habits-test--def "Read") nil yesterday) 'skip)))))
 
+(ert-deftest habits-pause-several-habits-at-once ()
+  (habits-test--with-files
+    (should (= (my/habits-pause (current-time) nil nil
+                                (list (habits-test--def "Read") (habits-test--def "Floss")))
+               2))
+    (should (eq (habits-test--status "Read") 'skip))
+    (should (eq (habits-test--status "Floss") 'skip))
+    (should-not (plist-get (habits-test--def "No sugar") :paused))))
+
 (ert-deftest habits-paused-ranges ()
   (let ((p "2026-12-20..2027-01-05 2027-03-01.."))
     (should (my/habit--paused-p p "2026-12-20"))
