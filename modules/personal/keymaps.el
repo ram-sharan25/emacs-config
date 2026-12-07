@@ -175,6 +175,7 @@ Filled by terminal-config.el, ai-sessions-config.el and logs.el."
   "a" #'my/habit-add
   "h" #'my/habits-today
   "p" #'my/habits-pause
+  "P" #'my/habits-resume
   "M" #'my/habits-log-merge-conflicts
   "x" #'mind-state-log-interruption
   "m" 'mind-state-map)

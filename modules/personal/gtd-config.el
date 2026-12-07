@@ -473,9 +473,12 @@ description."
   "Non-nil shows DELAYED entries in agenda views.")
 
 (defun my/agenda-skip-delayed ()
-  "Skip DELAYED entries unless `my/agenda-show-delayed' is non-nil."
-  (unless my/agenda-show-delayed
-    (org-agenda-skip-entry-if 'todo '("DELAYED"))))
+  "Skip DELAYED entries unless `my/agenda-show-delayed' is non-nil.
+Also skip habits paused today (HABIT_PAUSED, habits.el)."
+  (or (unless my/agenda-show-delayed
+        (org-agenda-skip-entry-if 'todo '("DELAYED")))
+      (and (fboundp 'my/habit-agenda-skip-paused)
+           (my/habit-agenda-skip-paused))))
 
 (setq org-agenda-skip-function-global #'my/agenda-skip-delayed)
 

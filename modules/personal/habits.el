@@ -44,8 +44,13 @@
 ;; weekday or to the others (monthly review on the last Sunday, weekly
 ;; review on the rest).  When Org repeats a habit with HABIT_DAYS, its
 ;; SCHEDULED moves on to the next day it is due.
-;; `my/habits-pause' writes skip events for every due habit over a range of
-;; days (travel, illness); `my/habits-today' shows each habit's day status.
+;; HABIT_PAUSED "2026-12-20..2027-01-05" pauses a habit over those days
+;; (several ranges separated by spaces; "2026-12-20.." stays open until
+;; you end it).  A due day in a pause counts as skip, neither done nor
+;; missed, and the agenda hides the habit while today is paused.  Add
+;; ranges rather than replacing old ones: the old ones keep past days
+;; skipped.  `my/habits-pause' adds a range to one habit or to all of them
+;; (travel, illness); `my/habits-today' shows each habit's day status.
 
 (require 'org)
 (require 'org-clock)
@@ -366,7 +371,8 @@ It starts early enough for the week and month totals of FROM-TIME."
         :created (org-entry-get nil "CREATED")
         :period (org-entry-get nil "HABIT_PERIOD")
         :sum-of (org-entry-get nil "HABIT_SUM_OF")
-        :clock-tag (org-entry-get nil "HABIT_CLOCK_TAG")))
+        :clock-tag (org-entry-get nil "HABIT_CLOCK_TAG")
+        :paused (org-entry-get nil "HABIT_PAUSED")))
 
 (defun my/habit--definitions ()
   "Habits defined in `my/rituals-file', newest file contents, as plists."
@@ -391,6 +397,24 @@ It starts early enough for the week and month totals of FROM-TIME."
               :measure (org-entry-get nil "MEASURE")
               :floor (org-entry-get nil "FLOOR")))
       "MEASURE={.}" 'file))))
+
+(defun my/habit--paused-p (paused date-iso)
+  "Non-nil if HABIT_PAUSED value PAUSED covers DATE-ISO.
+PAUSED holds ranges FROM..TO separated by spaces; a range without TO
+has no end."
+  (and paused
+       (seq-find (lambda (range)
+                   (and (string-match "\\`<?\\([0-9-]\\{10\\}\\)[^.]*\\.\\.<?\\([0-9-]\\{10\\}\\)?"
+                                      range)
+                        (not (string< date-iso (match-string 1 range)))
+                        (or (null (match-string 2 range))
+                            (not (string< (match-string 2 range) date-iso)))))
+                 (split-string paused))))
+
+(defun my/habit-agenda-skip-paused ()
+  "Skip a habit whose HABIT_PAUSED covers today, for agenda skip functions."
+  (when (my/habit--paused-p (org-entry-get nil "HABIT_PAUSED") (my/habit--iso nil))
+    (or (outline-next-heading) (point-max))))
 
 (defun my/habit--active-p (def date-iso)
   "Non-nil if DEF was not retired on or before DATE-ISO.
@@ -706,40 +730,88 @@ is asked for amount and metric habits."
     (when line (message "Habit log: %s" line))
     line))
 
-(defun my/habits-pause (from to &optional note)
-  "Write a skip event for every habit due on each day FROM to TO (times).
-For travel or illness: those days count neither done nor missed.  Days
-that already have an event for a habit are left alone.  The repeaters in
-rituals.org do not move; mark today's habits as usual when you are back."
+(defun my/habits-pause (from to &optional note habit)
+  "Pause HABIT, or every live habit when nil, from FROM to TO (times).
+Adds the range FROM..TO to HABIT_PAUSED in rituals.org, so its due days
+count neither done nor missed and the agenda hides it meanwhile.  TO nil
+leaves the pause open until you end it.  NOTE is kept in the habit's
+HABIT_PAUSED_NOTE.  Return the number of habits paused."
   (interactive
-   (list (org-read-date nil t nil "Pause from: ")
-         (org-read-date nil t nil "Pause to: ")
-         (read-string "Because (optional): ")))
-  (let ((day (my/habit--day-start from))
-        (last (my/habit--iso to))
+   (let* ((all "All habits (vacation)")
+          (defs (my/habit--live-definitions (my/habit--iso nil)))
+          (title (completing-read "Pause: " (cons all (mapcar (lambda (d) (plist-get d :title)) defs))
+                                  nil t nil nil all))
+          (from (org-read-date nil t nil "Pause from: "))
+          (to (let ((time (org-read-date nil t nil "Pause to (empty: until you resume): ")))
+                ;; an empty answer reads as today; it means no end here
+                (unless (string-empty-p (string-trim org-read-date-final-answer))
+                  time))))
+     (list from to (read-string "Because (optional): ")
+           (unless (equal title all)
+             (seq-find (lambda (d) (equal (plist-get d :title) title)) defs)))))
+  (when (and to (string< (my/habit--iso to) (my/habit--iso from)))
+    (user-error "The pause ends before it starts"))
+  (let ((range (concat (my/habit--iso from) ".." (and to (my/habit--iso to))))
+        (ids (if habit
+                 (list (plist-get habit :id))
+               (mapcar (lambda (d) (plist-get d :id))
+                       (my/habit--live-definitions (my/habit--iso from)))))
         (count 0))
-    (while (not (string< last (my/habit--iso day)))
-      (let* ((iso (my/habit--iso day))
-             (events (my/habit-events-between day day))
-             (stamp (if (equal iso (my/habit--iso nil)) (current-time) day)))
-        (dolist (def (my/habit--live-definitions iso))
-          ;; A weekly or monthly habit is paused only on its scheduled day,
-          ;; not once for every day of its window.
-          (when (and (pcase (my/habit--due-p def day)
-                       ('t t)
-                       ('window (string-prefix-p iso (string-trim-left
-                                                      (or (plist-get def :scheduled) "")
-                                                      "<")))
-                       (_ nil))
-                     (not (seq-find (lambda (e) (equal (plist-get e :id) (plist-get def :id)))
-                                    events))
-                     (my/habit-append-event stamp "skip" (plist-get def :id)
-                                            (plist-get def :title) nil nil nil
-                                            (and note (not (string-empty-p note))
-                                                 (concat "paused: " note))))
-            (cl-incf count))))
-      (setq day (my/habit--day-start (time-add day (* 36 3600)))))
-    (message "Paused: %d skip event(s) written" count)
+    (with-current-buffer (find-file-noselect my/rituals-file)
+      (org-with-wide-buffer
+       (org-map-entries
+        (lambda ()
+          (when (member (org-entry-get nil "ID") ids)
+            (let ((old (org-entry-get nil "HABIT_PAUSED")))
+              (unless (member range (split-string (or old "")))
+                (org-entry-put nil "HABIT_PAUSED" (if old (concat old " " range) range))
+                (when (and note (not (string-empty-p note)))
+                  (org-entry-put nil "HABIT_PAUSED_NOTE" note))
+                (cl-incf count)))))
+        "STYLE=\"habit\"" 'file))
+      (save-buffer))
+    (message "Paused %d habit(s) %s" count range)
+    count))
+
+(defun my/habits-resume (habit)
+  "End HABIT's open pause today, or every open pause when HABIT is nil.
+A range FROM.. becomes FROM..yesterday, or is removed when FROM is today
+or later."
+  (interactive
+   (let* ((all "All paused habits")
+          (defs (seq-filter (lambda (d) (plist-get d :paused))
+                            (my/habit--live-definitions (my/habit--iso nil))))
+          (title (completing-read "Resume: " (cons all (mapcar (lambda (d) (plist-get d :title)) defs))
+                                  nil t nil nil all)))
+     (list (unless (equal title all)
+             (seq-find (lambda (d) (equal (plist-get d :title) title)) defs)))))
+  (let ((today (my/habit--iso nil))
+        (yesterday (my/habit--iso (time-subtract (current-time) 86400)))
+        (count 0))
+    (with-current-buffer (find-file-noselect my/rituals-file)
+      (org-with-wide-buffer
+       (org-map-entries
+        (lambda ()
+          (let ((old (org-entry-get nil "HABIT_PAUSED")))
+            (when (and old (or (null habit) (equal (org-entry-get nil "ID") (plist-get habit :id))))
+              (let ((new (delq nil
+                               (mapcar (lambda (r)
+                                         (cond ((not (string-match "\\`\\([0-9-]\\{10\\}\\)\\.\\.\\(.*\\)\\'" r)) r)
+                                               ((and (not (string-empty-p (match-string 2 r)))
+                                                     (string< (match-string 2 r) today))
+                                                r)
+                                               ((not (string< (match-string 1 r) today)) nil)
+                                               (t (concat (match-string 1 r) ".." yesterday))))
+                                       (split-string old)))))
+                (unless (equal new (split-string old))
+                  (cl-incf count)
+                  (if new
+                      (org-entry-put nil "HABIT_PAUSED" (string-join new " "))
+                    (org-entry-delete nil "HABIT_PAUSED")
+                    (org-entry-delete nil "HABIT_PAUSED_NOTE")))))))
+        "STYLE=\"habit\"" 'file))
+      (save-buffer))
+    (message "Resumed %d habit(s)" count)
     count))
 
 ;;;; Measurements from CLOCK lines
@@ -868,7 +940,16 @@ done, skip, pending, missed, or nil when not due that day.
 An amount habit is done when the day's values reach HABIT_TARGET and
 missed when they pass HABIT_LIMIT; with only a limit, a day that stays
 under it is done once it is over.  A habit with HABIT_FREQ n/1 needs n
-done events.  A metric is done when it has a value and never missed."
+done events.  A metric is done when it has a value and never missed.
+A day that is due (pending or missed) inside HABIT_PAUSED is skip."
+  (let ((status (my/habit--status-1 def events time)))
+    (if (and (memq status '(pending missed))
+             (my/habit--paused-p (plist-get def :paused) (my/habit--iso time)))
+        'skip
+      status)))
+
+(defun my/habit--status-1 (def events time)
+  "Status of DEF on the day of TIME, before HABIT_PAUSED; see `my/habit--status'."
   (let* ((track (plist-get def :track))
          (dones (my/habit--done-events def events))
          (total (my/habit--day-total def events))
@@ -1005,7 +1086,8 @@ With a prefix argument, ask for the day."
   "Every live habit on DATE-ISO with its last DAYS days, for the phone bridge.
 A list of plists, one per habit: :id :title :track :target :limit :unit
 :freq :days :window (strings or nil), :status and :progress for DATE-ISO,
-:count (done events that day), :streak, and :history, a list of
+:count (done events that day), :streak, :paused (HABIT_PAUSED) and
+:paused-today (non-nil when it covers DATE-ISO), and :history, a list of
 \(DATE-ISO . STATUS) oldest first with DATE-ISO itself last.  STATUS is
 done, skip, pending, missed, or nil when not due.  The streak counts done
 days back from DATE-ISO; skipped and not-due days neither count nor break
@@ -1054,6 +1136,8 @@ it, nor does DATE-ISO itself while pending."
                :progress (my/habit--progress def today end)
                :count (length (my/habit--done-events def today))
                :streak streak
+               :paused (plist-get def :paused)
+               :paused-today (my/habit--paused-p (plist-get def :paused) date-iso)
                :history history)))
      (my/habit--live-definitions date-iso))))
 

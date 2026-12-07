@@ -127,12 +127,44 @@
 (ert-deftest habits-pause-skips-due-habits-without-events ()
   (habits-test--with-files
     (habits-test--done rituals "Floss")
-    (let ((tomorrow (time-add (current-time) 86400)))
-      (should (= (my/habits-pause (current-time) tomorrow "travel") 11))
+    (let ((tomorrow (time-add (current-time) 86400))
+          (n (length (my/habit--live-definitions (my/habit--iso nil)))))
+      (should (= (my/habits-pause (current-time) tomorrow "travel") n))
       (should (eq (habits-test--status "Floss") 'done))
       (should (eq (habits-test--status "Read") 'skip))
-      ;; a second pause over the same days writes nothing
+      ;; nothing goes to the log but Floss's done event
+      (should (= (length (my/habit-events-between (current-time) (current-time))) 1))
+      ;; the same pause again changes nothing
       (should (= (my/habits-pause (current-time) tomorrow) 0)))))
+
+(ert-deftest habits-pause-one-habit-hides-it-and-resume-ends-it ()
+  (habits-test--with-files
+    (let ((yesterday (time-subtract (current-time) 86400))
+          (read (habits-test--def "Read")))
+      (should (= (my/habits-pause yesterday nil nil read) 1))
+      (should (eq (habits-test--status "Read") 'skip))
+      (should-not (eq (habits-test--status "Floss") 'skip))
+      (with-current-buffer rituals
+        (goto-char (point-min))
+        (re-search-forward "^\\* TODO Read")
+        (should (my/habit-agenda-skip-paused))
+        (re-search-forward "^\\* TODO Floss")
+        (should-not (my/habit-agenda-skip-paused)))
+      ;; resuming today keeps yesterday paused, so it stays skip, not missed
+      (should (= (my/habits-resume read) 1))
+      (should (equal (plist-get (habits-test--def "Read") :paused)
+                     (concat (my/habit--iso yesterday) ".." (my/habit--iso yesterday))))
+      (should (eq (habits-test--status "Read") 'pending))
+      (should (eq (my/habit--status (habits-test--def "Read") nil yesterday) 'skip)))))
+
+(ert-deftest habits-paused-ranges ()
+  (let ((p "2026-12-20..2027-01-05 2027-03-01.."))
+    (should (my/habit--paused-p p "2026-12-20"))
+    (should (my/habit--paused-p p "2027-01-05"))
+    (should-not (my/habit--paused-p p "2027-01-06"))
+    (should-not (my/habit--paused-p p "2026-12-19"))
+    (should (my/habit--paused-p p "2030-01-01"))
+    (should-not (my/habit--paused-p nil "2026-12-20"))))
 
 (ert-deftest habits-pause-skips-a-weekly-habit-only-on-its-day ()
   (let* ((today (format-time-string "%Y-%m-%d %a"))
@@ -143,7 +175,9 @@
                   ":HABIT_FREQ: 1/7\n:STYLE:    habit\n:END:\n")))
     (habits-test--with-files
       (should (= (my/habits-pause (current-time) (time-add (current-time) (* 3 86400))) 1))
-      (should (eq (habits-test--status "Weekly review") 'skip)))))
+      (should (eq (habits-test--status "Weekly review") 'skip))
+      (should-not (my/habit--status (habits-test--def "Weekly review") nil
+                                    (time-add (current-time) 86400))))))
 
 (ert-deftest habits-weekly-without-days-waits-from-its-scheduled-date ()
   (let* ((now (current-time))
@@ -233,9 +267,11 @@
     (habits-test--with-files
       (let ((cof (habits-test--def "Coffee"))
             (mov (habits-test--def "Movie")))
-        ;; nothing logged: not due, and a pause leaves it alone
+        ;; nothing logged: not due, and a pause does not make it skip
         (should-not (habits-test--status "Coffee"))
-        (should (= (my/habits-pause (current-time) (current-time)) 0))
+        (my/habits-pause (current-time) (current-time) nil cof)
+        (should-not (habits-test--status "Coffee"))
+        (my/habits-resume cof)
         (my/habit-add cof nil)                ; no value counts as 1
         (should (eq (habits-test--status "Coffee") 'done))
         (should (equal (my/habit--progress cof nil) "1 of max 1 this week"))
