@@ -100,7 +100,7 @@ stage as a child of the current session (dashboard =c= opens the menu with it on
 | q | abort           | = | show context       |
 | m | menu            |   |                    |
 
-* Agent dashboard (=C-c s d=)
+* Agent dashboard (=C-c s d= working view; =C-u C-c s d= full)
 | RET | jump (workspace: switch) | N / P   | next / prev needing attention |
 | n/p | next / prev           | M-n/M-p | move row down / up            |
 | SPC | edit title            | e       | edit note                     |
