@@ -6,6 +6,7 @@
 (require 'org-id)
 (require 'logs)
 (require 'gtd-flow)
+(require 'activity-capture)
 
 (defun my/get-area-files ()
   "Every project file and hub under Areas/, recursively (agenda and refile set).
@@ -200,54 +201,6 @@ For others: Structure is Brain/Resources/Type_Name_Author.org"
           (make-directory my/resources-dir t))
         path))))
 
-;; Variable to store the selected project for activity refile
-(defvar my/last-toggl-project-choice nil
-  "Stores the last Toggl project selected, used for activity auto-refile.")
-
-(defun my/activity-auto-refile ()
-  "Auto-refile ACTIVITY_TYPE entries to the Area's Tasks section.
-Uses the project selected in Toggl (stored in my/last-toggl-project-choice).
-After refile, saves and opens today's agenda.
-Only for entries still in the inbox (a fresh C-c c t capture): an
-activity already in its hub would be cut, re-pasted and its buffer
-killed under the running clock."
-  (when (and (derived-mode-p 'org-mode)
-             (when-let ((file (buffer-file-name (or (buffer-base-buffer) (current-buffer)))))
-               (file-equal-p file my/inbox-file))
-             (org-entry-get (point) "ACTIVITY_TYPE")
-             my/last-toggl-project-choice)
-    (let ((area-file (my/area-hub-file my/last-toggl-project-choice))
-          (source-buffer (current-buffer)))
-      (when (file-exists-p area-file)
-        ;; Cut the current entry
-        (org-cut-subtree)
-        ;; Refile to Area file without switching visible buffer
-        (with-current-buffer (find-file-noselect area-file)
-          (goto-char (point-min))
-          ;; Find Tasks heading and determine its level
-          (if (re-search-forward "^\\(\\*\\) Tasks" nil t)
-              (let ((tasks-level (length (match-string 1))))
-                (org-end-of-subtree t)
-                (unless (bolp) (insert "\n"))
-                ;; Paste one level deeper than Tasks heading
-                (org-paste-subtree (1+ tasks-level)))
-            ;; Fallback: end of file, level 3
-            (goto-char (point-max))
-            (unless (bolp) (insert "\n"))
-            (org-paste-subtree 3))
-          (save-buffer))
-        ;; Save and close the source (logbook) buffer
-        (with-current-buffer source-buffer
-          (save-buffer)
-          (kill-buffer))
-        (message "Activity refiled to %s" my/last-toggl-project-choice)
-        ;; Open today's agenda
-        (org-agenda nil "a")))))
-
-;; Add after Toggl hook (use high depth to ensure it runs AFTER toggl hook)
-(add-hook 'org-clock-in-hook #'my/activity-auto-refile 90)
-
-
 (defun my/review-capture-position ()
   "Position point at the end of the current year's review subtree."
   (widen)
@@ -406,12 +359,8 @@ description."
          "%(my/stream--scaffold my/stream--capture-title)- %?"
          :unnarrowed t)
 
-        ;; Lands in the inbox and is auto-refiled to the area hub by
-        ;; `my/activity-auto-refile' once Toggl has the project (D8: no clock log).
-        ("a" "Activity" entry
-         (file my/inbox-file)
-         "* IN-PROGRESS %^{Activity}\n:PROPERTIES:\n:CREATED: %U\n:ACTIVITY_TYPE: t\n:END:\n- %?"
-         :clock-in t :clock-keep t :empty-lines 1)
+        ;; C-c c t, filed under the picked Area (activity-capture.el).
+        ,my/activity-capture-template
 
         ("y" "Job Application" entry
  (file+headline my/job-applications-file "Tasks")
