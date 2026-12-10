@@ -14,7 +14,7 @@ Hard rules for agents working here:
   update those copies too, or tell the user they must.
 - Once `modules/personal/org-rules.el` exists: it and `paths.el` must load in
   `emacs -Q` with only `org` and `org-habit`. No other packages, keybindings,
-  capture templates, calendar or Toggl code, secrets, display-only code, or
+  capture templates, calendar code, secrets, display-only code, or
   Mac-only absolute paths. Mac-only settings go in `gtd-config.el`.
 - Never export, print, or copy secrets; see `docs/secrets.org`.
 - Never commit or push unless the user asks.

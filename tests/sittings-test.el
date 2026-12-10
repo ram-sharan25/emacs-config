@@ -9,7 +9,6 @@
 (require 'org-agenda)
 (require 'org-clock)
 (require 'habits)
-(require 'toggl)
 
 (defmacro sittings-test--with-org (content &rest body)
   "Run BODY in an Org temp buffer holding CONTENT, point at start.
@@ -121,28 +120,6 @@
     (should (= 2 (length (seq-filter (lambda (l) (string-match-p "Clocked:.*:deep:" l))
                                      (split-string text "\n")))))
     (should-not (string-match-p "[Dd]eep hours\\|sessions" text))))
-
-(ert-deftest sittings-toggl-description-uses-visible-person-name ()
-  (should (equal (rsr/toggl-description
-                  "Email to [[person:D6956324-7D5A-46F][@Carson]]")
-                 "Email to @Carson")))
-
-(ert-deftest sittings-toggl-tags-carry-deep ()
-  (sittings-test--with-org (concat "#+FILETAGS: :build:\n#+CATEGORY: flask\n"
-                                   sittings-test--carved)
-    (org-next-visible-heading 1)
-    (should (equal (rsr/toggl-tags-at-point) '("build" "deep" "flask")))))
-
-(ert-deftest sittings-toggl-tags-shallow-and-hub ()
-  (sittings-test--with-org "#+FILETAGS: :build:\n#+CATEGORY: flask\n* TODO Answer two emails\n"
-    (org-next-visible-heading 1)
-    (should (equal (rsr/toggl-tags-at-point) '("build" "flask"))))
-  (sittings-test--with-org "#+FILETAGS: :hub:\n#+CATEGORY: Craft\n* TODO Answer two emails\n"
-    (org-next-visible-heading 1)
-    (should (equal (rsr/toggl-tags-at-point) nil)))
-  (sittings-test--with-org "#+FILETAGS: :hub:\n#+CATEGORY: Craft\n* TODO Reimplement the routing commit :deep:\n"
-    (org-next-visible-heading 1)
-    (should (equal (rsr/toggl-tags-at-point) '("deep")))))
 
 (defconst sittings-test--deep-clocktable
   "#+BEGIN: clocktable :scope agenda :block thisweek :maxlevel 2 :match \"deep\" :tags t :properties (\"AREA\") :inherit-props t :link t"

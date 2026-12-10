@@ -28,7 +28,7 @@
   "Areas/<Area>/<Area>.org hubs and Areas/<Area>/<project>.org project files (D3).")
 
 (defconst my/area-names '("Impact" "Personal" "Craft")
-  "The three live areas (D3). Each is a folder under `my/areas-dir' and a Toggl project.")
+  "The three live areas (D3). Each is a folder under `my/areas-dir'.")
 
 (defconst my/project-kinds
   '("build" "write" "learn" "practice" "tool" "admin" "health" "people" "reflect" "play")

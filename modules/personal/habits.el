@@ -4,13 +4,13 @@
 ;; gtd/rituals.org, every habit event is one line in gtd/habits-log-<year>.org,
 ;; and the day snapshot is computed from those lines plus the clock.
 ;;
-;;   **** HH:MM done|skip|note [[id:ID][Title]] [H:MM] [toggl:ID] [=value unit]
+;;   **** HH:MM done|skip|note [[id:ID][Title]] [H:MM] [=value unit]
 ;;   notes for the event on the lines under it
 ;;
 ;; What lives here:
 ;;  - `my/habit--log-state-change' writes a done or skip line when a habit in
-;;    rituals.org is marked done (any done keyword).  Duration and Toggl id
-;;    come from the clock that `org-clock-out-when-done' just closed; that
+;;    rituals.org is marked done (any done keyword).  The duration
+;;    comes from the clock that `org-clock-out-when-done' just closed; that
 ;;    CLOCK line is then moved out of rituals.org, the event carries it.
 ;;  - `my/habit-skip' marks the habit done for the day without a done event.
 ;;  - `my/habit-note' appends the day's note event.
@@ -66,7 +66,7 @@
 
 (defvar my/habit-move-clock-to-log t
   "When non-nil, the CLOCK line of a finished habit leaves rituals.org.
-The event line in the log carries its duration and Toggl id instead, so
+The event line in the log carries its duration instead, so
 rituals.org does not grow by one line per habit per day.")
 
 (defvar my/habit-measure-files-function
@@ -119,7 +119,7 @@ rituals.org does not grow by one line per habit per day.")
       (with-current-buffer buf
         (insert (format-time-string "#+TITLE: Habits log %Y\n" time)
                 "#+STARTUP: overview\n"
-                "# One line per habit event: HH:MM done|skip|note [[id:HABIT][Title]] [duration] [toggl:ID] [=value unit]\n"
+                "# One line per habit event: HH:MM done|skip|note [[id:HABIT][Title]] [duration] [=value unit]\n"
                 "# Notes for an event go on the lines under it. Not an agenda file. See design D18.\n\n"
                 (format-time-string "* %Y\n" time))
         (save-buffer)))
@@ -201,7 +201,7 @@ Returns the end position of the day's subtree."
   "Non-nil lets an event repeat an identical line of the same day.
 `my/habit-add' binds it: two glasses in the same minute are two events.")
 
-(defun my/habit-append-event (time kind &optional id title duration toggl-id value notes)
+(defun my/habit-append-event (time kind &optional id title duration value notes)
   "Append one event line to the log for TIME.
 KIND is \"done\", \"skip\" or \"note\".  DURATION is minutes.  VALUE is a
 string such as \"12.3 km\".  NOTES is a string placed on the lines below.
@@ -210,7 +210,6 @@ Returns the line, or nil when the identical line was already there."
                        (when id (format " [[id:%s][%s]]" id (or title "")))
                        (when (and duration (> duration 0))
                          (concat " " (my/habit--minutes-string duration)))
-                       (when toggl-id (format " toggl:%s" toggl-id))
                        (when (and value (not (string-empty-p value)))
                          (concat " =" value "="))))
          (buf (my/habit--log-buffer time)))
@@ -572,17 +571,6 @@ Never asked in a daemon or in batch: the server's bridge cannot answer.")
 (defvar my/habit--skipping nil
   "Dynamically bound to t or a note string while `my/habit-skip' marks a habit.")
 
-(defvar my/habit--last-toggl-id nil
-  "Id of the Toggl entry stopped by the most recent clock-out.")
-
-(defun my/habit--remember-toggl-id ()
-  "Keep the Toggl entry id before `org-toggl-clock-out' clears it."
-  (setq my/habit--last-toggl-id
-        (and (boundp 'toggl-current-time-entry)
-             (alist-get 'id toggl-current-time-entry))))
-
-(add-hook 'org-clock-out-hook #'my/habit--remember-toggl-id -90)
-
 (defun my/habit--in-rituals-p ()
   (and buffer-file-name
        (file-equal-p buffer-file-name my/rituals-file)))
@@ -622,13 +610,11 @@ there is no such clock."
            (title (plist-get def :title))
            (skip my/habit--skipping)
            (duration (unless skip (my/habit--take-recent-clock)))
-           (toggl (and duration my/habit--last-toggl-id))
            (value (unless skip (my/habit--value-for def)))
            (line (my/habit-append-event (or my/habit-event-time (current-time))
                                         (if skip "skip" "done")
-                                        id title duration toggl value
+                                        id title duration value
                                         (and (stringp skip) skip))))
-      (setq my/habit--last-toggl-id nil)
       (when line (message "Habit log: %s" line)))))
 
 (add-hook 'org-after-todo-state-change-hook #'my/habit--log-state-change 50)
@@ -695,7 +681,7 @@ Works in an org buffer and in the agenda.  NOTE goes under the event line."
 (defun my/habit-note (text)
   "Append the day's note event to the log with TEXT under it."
   (interactive (list (read-string "What did today want that it did not get? ")))
-  (my/habit-append-event (current-time) "note" nil nil nil nil nil text)
+  (my/habit-append-event (current-time) "note" nil nil nil nil text)
   (message "Day note logged."))
 
 (defun my/habit--pick ()
@@ -725,7 +711,7 @@ is asked for amount and metric habits."
   (let* ((my/habit--repeat-ok t)
          (line (my/habit-append-event (or my/habit-event-time (current-time)) "done"
                                      (plist-get def :id) (plist-get def :title)
-                                     nil nil
+                                     nil
                                      (my/habit--normalize-value def value))))
     (when line (message "Habit log: %s" line))
     line))

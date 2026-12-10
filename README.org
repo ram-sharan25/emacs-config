@@ -37,7 +37,7 @@ the phone's agenda by itself. The copies above are then deleted.
 
 Rules for editing =org-rules.el= and =paths.el=, so the server keeps working:
 - They must load in =emacs -Q= with only =org= and =org-habit=: no other
-  packages, no keybindings, no capture templates, no calendar or Toggl code,
+  packages, no keybindings, no capture templates, no calendar code,
   no secrets, nothing that needs a display.
 - No Mac-only absolute paths. =paths.el= finds Brain at =~/Stillness/Brain=
   (Macs) or =~/Brain= (=ghar=); keep that working.
